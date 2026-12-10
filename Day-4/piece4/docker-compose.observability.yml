@@ -1,0 +1,13 @@
+# Local trace viewer for Day 4 - Piece 3.
+#   docker compose -f docker-compose.observability.yml up -d
+#   UI:   http://localhost:16686
+#   OTLP: gRPC localhost:4317, HTTP localhost:4318
+# Jaeger v2 all-in-one keeps traces in memory; they are lost when the container stops.
+services:
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: quotesapi-jaeger
+    ports:
+      - "16686:16686"   # Jaeger UI and query API
+      - "4317:4317"     # OTLP gRPC (used by QuotesApi's OTLP exporter)
+      - "4318:4318"     # OTLP HTTP
