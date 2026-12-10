@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  UNIT_PROJECT: Day-3/piece4/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj
+  INTEGRATION_PROJECT: Day-3/piece4/QuotesApi.Tests/Quotes.Tests.Integration.csproj
+  COVERAGE_THRESHOLD: 70
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: |
+          dotnet restore "$UNIT_PROJECT"
+          dotnet restore "$INTEGRATION_PROJECT"
+
+      - name: Build (Release)
+        run: |
+          dotnet build "$UNIT_PROJECT" --configuration Release --no-restore
+          dotnet build "$INTEGRATION_PROJECT" --configuration Release --no-restore
+
+      - name: Unit tests (TRX + coverage)
+        run: >
+          dotnet test "$UNIT_PROJECT" --configuration Release --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults/unit
+
+      # Testcontainers starts SQL Server 2022 itself; ubuntu-latest ships with Docker.
+      - name: Integration tests (TRX + coverage, SQL Server via Testcontainers)
+        run: >
+          dotnet test "$INTEGRATION_PROJECT" --configuration Release --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults/integration
+
+      # Merges both Cobertura files. Both test projects cover the same QuotesApi
+      # assembly, so ReportGenerator unions the hits instead of double counting.
+      # Only the production QuotesApi assembly counts; test assemblies and the
+      # EF-generated QuotesApi.Migrations namespace are excluded.
+      - name: Generate merged coverage report
+        if: ${{ !cancelled() }}
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.4.5
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          reportgenerator \
+            "-reports:TestResults/*/*/coverage.cobertura.xml" \
+            "-targetdir:CoverageReport" \
+            "-reporttypes:Cobertura;TextSummary;HtmlInline_AzurePipelines" \
+            "-assemblyfilters:+QuotesApi" \
+            "-classfilters:-QuotesApi.Migrations.*"
+          cat CoverageReport/Summary.txt
+
+      - name: Enforce coverage threshold
+        shell: pwsh
+        run: |
+          $file = 'CoverageReport/Cobertura.xml'
+          if (-not (Test-Path $file)) { Write-Error "Merged coverage report not found: $file"; exit 1 }
+          $coverage = ([xml](Get-Content $file)).coverage
+          $pct = [math]::Round([double]$coverage.'line-rate' * 100, 2)
+          $min = [double]$env:COVERAGE_THRESHOLD
+          Write-Host "Total line coverage: $pct% (threshold: $min%)"
+          if ($pct -lt $min) {
+            Write-Error "Line coverage $pct% is below the required $min%."
+            exit 1
+          }
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            TestResults/*/*/coverage.cobertura.xml
+            CoverageReport/
+          if-no-files-found: warn
+          retention-days: 14
