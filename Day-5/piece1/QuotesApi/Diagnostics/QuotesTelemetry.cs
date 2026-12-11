@@ -1,0 +1,43 @@
+using System.Diagnostics;
+
+namespace QuotesApi.Diagnostics;
+
+/// <summary>
+/// Single ActivitySource for the application's custom spans, plus the span
+/// and tag names they use. Span names are low-cardinality (no ids); custom
+/// tags use the "quotes." prefix. Tags must never contain emails, passwords,
+/// tokens or token hashes.
+/// </summary>
+public static class QuotesTelemetry
+{
+    public const string ActivitySourceName = "QuotesApi";
+
+    public static readonly ActivitySource ActivitySource = new(
+        ActivitySourceName,
+        typeof(QuotesTelemetry).Assembly.GetName().Version?.ToString());
+
+    public static class Spans
+    {
+        public const string AuthAuthenticate = "auth.authenticate";
+        public const string RefreshTokenRotate = "refresh_token.rotate";
+        public const string QuoteDelete = "quote.delete";
+    }
+
+    public static class Tags
+    {
+        public const string AuthOutcome = "quotes.auth.outcome";
+        public const string RefreshTokenOutcome = "quotes.refresh_token.outcome";
+        public const string QuoteId = "quotes.quote.id";
+        public const string QuoteDeleteOutcome = "quotes.quote.delete.outcome";
+    }
+
+    /// <summary>Marks the span as failed and records the exception event.</summary>
+    public static void RecordFailure(Activity? activity, Exception exception)
+    {
+        if (activity is null)
+            return;
+
+        activity.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
+        activity.AddException(exception);
+    }
+}
