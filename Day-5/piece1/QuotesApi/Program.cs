@@ -170,8 +170,13 @@ builder.Services.AddOptions<JwtBearerOptions>("EntraJwt")
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("can-edit-quotes", policy =>
-        policy.RequireClaim("scope", "quotes.write"));
+    // Accepts quotes.write from internal "scope", Entra "scp" (mapped or not)
+    // and Entra app roles. Requires an authenticated user, so a missing token
+    // still yields 401 and a token without the permission yields 403.
+    options.AddPolicy("can-edit-quotes", policy => policy
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context =>
+            QuotesPermissions.HasPermission(context.User, QuotesPermissions.QuotesWrite)));
 
     options.AddPolicy("delete-own-quote", policy =>
         policy.AddRequirements(new DeleteOwnQuoteRequirement()));
@@ -183,6 +188,10 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<RefreshTokenService>();
 builder.Services.AddScoped<IAuthorizationHandler,DeleteOwnQuoteHandler>();
+
+// Liveness probe for containers and orchestrators (GET /health). Built into
+// ASP.NET Core; no extra package. Reports Healthy once the app is serving.
+builder.Services.AddHealthChecks();
 
 
 var app = builder.Build();
@@ -225,6 +234,9 @@ app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
 
 app.MapAuthEndpoints();
+
+// Anonymous so probes (docker, curl, Kubernetes) need no token.
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
 
