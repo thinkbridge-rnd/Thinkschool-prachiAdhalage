@@ -6,8 +6,10 @@
 //   - Container Apps environment  thinkschool-env   (one allowed per region)
 //   - Container registry          thinkschoolacr6357
 //   - User-assigned identity      thinkschool-acr-identity (already has AcrPull)
-// The only resource this template creates is the container app (default
-// name quotes-api-azd), separate from the existing quotes-api app.
+//   - Application Insights        quotes-api-insights
+// The only resources this template creates are the container apps
+// quotes-api-azd (Day 5 piece1) and quotes-api-day5 (Day 5 piece3), both
+// separate from the existing quotes-api app.
 targetScope = 'resourceGroup'
 
 @minLength(1)
@@ -39,6 +41,15 @@ param registryPullIdentityName string = 'thinkschool-acr-identity'
 @description('Name of the container app to create; must differ from the existing quotes-api app')
 param containerAppName string = 'quotes-api-azd'
 
+@description('True after the first deploy of quotes-api-day5, so re-provisioning keeps its image')
+param quotesApiDay5Exists bool = false
+
+@description('Name of the Day 5 piece3 container app')
+param quotesApiDay5AppName string = 'quotes-api-day5'
+
+@description('Existing Application Insights resource that receives Day 5 piece3 telemetry')
+param applicationInsightsName string = 'quotes-api-insights'
+
 var tags = {
   'azd-env-name': environmentName
 }
@@ -54,6 +65,9 @@ module resources 'resources.bicep' = {
     containerRegistryName: containerRegistryName
     registryPullIdentityName: registryPullIdentityName
     containerAppName: containerAppName
+    quotesApiDay5Exists: quotesApiDay5Exists
+    quotesApiDay5AppName: quotesApiDay5AppName
+    applicationInsightsName: applicationInsightsName
   }
 }
 
@@ -62,3 +76,5 @@ output AZURE_CONTAINER_REGISTRY_ENDPOINT string = resources.outputs.AZURE_CONTAI
 output AZURE_CONTAINER_ENVIRONMENT_NAME string = containerAppsEnvironmentName
 output AZURE_RESOURCE_QUOTES_API_AZD_ID string = resources.outputs.AZURE_RESOURCE_QUOTES_API_AZD_ID
 output SERVICE_QUOTES_API_AZD_ENDPOINT_URL string = resources.outputs.SERVICE_QUOTES_API_AZD_ENDPOINT_URL
+output AZURE_RESOURCE_QUOTES_API_DAY5_ID string = resources.outputs.AZURE_RESOURCE_QUOTES_API_DAY5_ID
+output SERVICE_QUOTES_API_DAY5_ENDPOINT_URL string = resources.outputs.SERVICE_QUOTES_API_DAY5_ENDPOINT_URL

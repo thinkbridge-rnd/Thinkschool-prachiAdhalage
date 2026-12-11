@@ -11,6 +11,9 @@
       "quotesApiAzdExists": {
         "value": "${SERVICE_QUOTES_API_AZD_RESOURCE_EXISTS=false}"
       },
+      "quotesApiDay5Exists": {
+        "value": "${SERVICE_QUOTES_API_DAY5_RESOURCE_EXISTS=false}"
+      },
       "jwtSigningKey": {
         "value": "${JWT_SIGNING_KEY}"
       }
