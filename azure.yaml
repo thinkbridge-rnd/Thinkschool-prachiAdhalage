@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+# Day 5 - Piece 3: deploy only the Day 5 Quotes API with azd.
+# Infrastructure (infra/main.bicep) is resource-group scoped and reuses the
+# existing Container Apps environment, ACR and pull identity in thinkschool-rg.
+# Requires: azd env set AZURE_RESOURCE_GROUP thinkschool-rg
+name: thinkschool
+metadata:
+    template: azd-init@1.40.2
+services:
+    quotes-api-azd:
+        # No Dockerfile: azd builds the image with the .NET SDK (dotnet publish /t:PublishContainer)
+        # and pushes it to AZURE_CONTAINER_REGISTRY_ENDPOINT (thinkschoolacr6357.azurecr.io).
+        project: Day-5/piece1/QuotesApi
+        host: containerapp
+        language: dotnet
