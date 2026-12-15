@@ -52,21 +52,6 @@ Logical reads:
 - Before nonclustered index: 1254
 - After basic nonclustered index: 319
 
-Execution plan: Index Seek followed by Key Lookup. The lookup was needed to retrieve columns not stored in the nonclustered index.
-
-Covering index improvement:
-
-```sql
-CREATE NONCLUSTERED INDEX IX_Quotes_Author
-ON dbo.Quotes (Author)
-INCLUDE (Text, CreatedAt);
-```
-
-The included columns allow the query to retrieve the requested data directly from the nonclustered index, avoiding the Key Lookup.
-Logical reads:
-
-- Before nonclustered index: 1254
-- After basic nonclustered index: 5
 
 3. Non-Clustered Index on CreatedAt
 
