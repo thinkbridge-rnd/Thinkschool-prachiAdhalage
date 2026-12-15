@@ -67,10 +67,8 @@ GO
 
 -- crating a nonclustered index on Author column for faster lookups by Author
 CREATE NONCLUSTERED INDEX IX_Quotes_Author
-ON dbo.Quotes (Author)
-INCLUDE (Text, CreatedAt);
+ON dbo.Quotes (Author);
 GO
-
 
 
 --baseline for second nonclustered index 
