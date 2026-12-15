@@ -1,0 +1,96 @@
+Day 8 — Clustered vs Non-Clustered Indexes
+
+Database: SQL Server (Docker)
+
+Table: dbo.Quotes
+
+Dataset: 100,000 sample records.
+
+1. Clustered Index on Id
+
+Index DDL:
+
+```sql
+CREATE CLUSTERED INDEX IX_Quotes_Id
+ON dbo.Quotes (Id);
+```
+
+Query:
+
+```sql
+SELECT Id, Author, Text, CreatedAt
+FROM dbo.Quotes
+WHERE Id = 50000;
+```
+
+Logical reads:
+
+- Before clustered index: 1246
+- After clustered index: 3
+
+Observation: The clustered index significantly reduced logical reads for the Id lookup.
+
+2. Non-Clustered Index on Author
+
+Index DDL — Basic version:
+
+```sql
+CREATE NONCLUSTERED INDEX IX_Quotes_Author
+ON dbo.Quotes (Author);
+```
+
+Query:
+
+```sql
+SELECT Id, Author, Text, CreatedAt
+FROM dbo.Quotes
+WHERE Author = N'Author 42';
+```
+
+Logical reads:
+
+- Before nonclustered index: 1254
+- After basic nonclustered index: 319
+
+Execution plan: Index Seek followed by Key Lookup. The lookup was needed to retrieve columns not stored in the nonclustered index.
+
+Covering index improvement:
+
+```sql
+CREATE NONCLUSTERED INDEX IX_Quotes_Author
+ON dbo.Quotes (Author)
+INCLUDE (Text, CreatedAt);
+```
+
+The included columns allow the query to retrieve the requested data directly from the nonclustered index, avoiding the Key Lookup.
+Logical reads:
+
+- Before nonclustered index: 1254
+- After basic nonclustered index: 5
+
+3. Non-Clustered Index on CreatedAt
+
+Index DDL:
+
+```sql
+CREATE NONCLUSTERED INDEX IX_Quotes_CreatedAt
+ON dbo.Quotes (CreatedAt);
+```
+
+Query:
+
+```sql
+SELECT Id, CreatedAt
+FROM dbo.Quotes
+WHERE CreatedAt >= '2025-01-01';
+```
+
+Logical reads:
+
+- Before index: 1202
+- After index: 47
+Observation: The execution plan and logical reads were compared before and after creating the index.
+
+Write-Side Cost
+
+Indexes improve read performance but introduce additional write overhead because SQL Server must maintain the index structures when records are inserted, updated or deleted. Additional indexes also consume storage.
