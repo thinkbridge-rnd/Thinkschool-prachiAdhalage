@@ -3,6 +3,10 @@ namespace QuotesApi.Collections;
 
 public sealed class Collection
 {
+    public const int MaxItems = 50;
+    public const int MinNameLength = 3;
+    public const int MaxNameLength = 80;
+
     private readonly List<CollectionItem> _items = [];
 
     public int Id { get; private set; }
@@ -13,32 +17,31 @@ public sealed class Collection
 
     public Collection(string name, int ownerId)
     {
-        ValidateName(name);
+        var validName = ValidateName(name);
 
         if (ownerId <= 0)
-            throw new ArgumentException("OwnerId must be positive.");
+            throw new CollectionDomainException("OwnerId must be positive.");
 
-        Name = name;
+        Name = validName;
         OwnerId = ownerId;
     }
 
     public void Rename(string name)
     {
-        ValidateName(name);
-        Name = name;
+        Name = ValidateName(name);
     }
 
     public void AddItem(int quoteId)
     {
         if (quoteId <= 0)
-            throw new ArgumentException("QuoteId must be positive.");
+            throw new CollectionDomainException("QuoteId must be positive.");
 
-        if (_items.Count >= 50)
-            throw new InvalidOperationException(
-                "A collection cannot contain more than 50 items.");
+        if (_items.Count >= MaxItems)
+            throw new CollectionDomainException(
+                $"A collection cannot contain more than {MaxItems} items.");
 
         if (_items.Any(item => item.QuoteId == quoteId))
-            throw new InvalidOperationException(
+            throw new CollectionDomainException(
                 "This quote already exists in the collection.");
 
         _items.Add(new CollectionItem(quoteId, DateTime.UtcNow));
@@ -49,20 +52,24 @@ public sealed class Collection
         var item = _items.FirstOrDefault(item => item.QuoteId == quoteId);
 
         if (item is null)
-            throw new InvalidOperationException(
-                "Quote does not exist in this collection.");
+            throw new CollectionItemNotFoundException(
+                $"Quote {quoteId} does not exist in this collection.");
 
         _items.Remove(item);
     }
 
-    private static void ValidateName(string name)
+    private static string ValidateName(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name) ||
-            name.Length < 3 ||
-            name.Length > 80)
+        var trimmed = name?.Trim();
+
+        if (string.IsNullOrEmpty(trimmed) ||
+            trimmed.Length < MinNameLength ||
+            trimmed.Length > MaxNameLength)
         {
-            throw new ArgumentException(
-                "Collection name must be between 3 and 80 characters.");
+            throw new CollectionDomainException(
+                $"Collection name must be between {MinNameLength} and {MaxNameLength} characters.");
         }
+
+        return trimmed;
     }
 }
