@@ -29,6 +29,24 @@ public class ExceptionMiddleware
                 "Request was cancelled: {Path}",
                 context.Request.Path);
         }
+        catch (BadHttpRequestException ex)
+        {
+            // Client sent a bad request (e.g. malformed JSON body).
+            // This is the client's fault, so return 400, not 500.
+            _logger.LogWarning(
+                ex,
+                "Bad request for {Path}",
+                context.Request.Path);
+
+            if (context.Response.HasStarted)
+                throw;
+
+            await WriteProblemAsync(
+                context,
+                ex.StatusCode,
+                "Invalid request.",
+                ex.Message);
+        }
         catch (Exception ex)
         {
             _logger.LogError(
@@ -39,27 +57,40 @@ public class ExceptionMiddleware
             if (context.Response.HasStarted)
                 throw;
 
-            context.Response.Clear();
-            context.Response.StatusCode =
-                StatusCodes.Status500InternalServerError;
-
-            context.Response.ContentType =
-                "application/problem+json";
-
-            var problem = new ProblemDetails
-            {
-                Status = 500,
-                Title = "An unexpected error occurred.",
-                Detail = "Please try again later.",
-                Instance = context.Request.Path
-            };
-
-            problem.Extensions["traceId"] =
-                context.TraceIdentifier;
-
-            await context.Response.WriteAsJsonAsync(
-                problem,
-                cancellationToken: context.RequestAborted);
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status500InternalServerError,
+                "An unexpected error occurred.",
+                "Please try again later.");
         }
+    }
+
+    private static async Task WriteProblemAsync(
+        HttpContext context,
+        int statusCode,
+        string title,
+        string detail)
+    {
+        context.Response.Clear();
+        context.Response.StatusCode = statusCode;
+
+        var problem = new ProblemDetails
+        {
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
+            Instance = context.Request.Path
+        };
+
+        problem.Extensions["traceId"] =
+            context.TraceIdentifier;
+
+        // Pass the content type explicitly: WriteAsJsonAsync would
+        // otherwise overwrite it with "application/json".
+        await context.Response.WriteAsJsonAsync(
+            problem,
+            options: null,
+            contentType: "application/problem+json",
+            cancellationToken: context.RequestAborted);
     }
 }

@@ -26,15 +26,11 @@ public static class CollectionExtensions
 
                 return Results.Created(
                     $"/api/collections/{collection.Id}",
-                    collection);
+                    CollectionResponse.From(collection));
             }
-            catch (ArgumentException ex)
+            catch (CollectionDomainException ex)
             {
-                return Results.ValidationProblem(
-                    new Dictionary<string, string[]>
-                    {
-                        ["collection"] = [ex.Message]
-                    });
+                return InvariantViolated(ex);
             }
         });
 
@@ -48,8 +44,8 @@ public static class CollectionExtensions
                 id, cancellationToken);
 
             return collection is null
-                ? Results.NotFound()
-                : Results.Ok(collection);
+                ? CollectionNotFound(id)
+                : Results.Ok(CollectionResponse.From(collection));
         });
 
         // POST: Add a quote to a collection
@@ -64,17 +60,20 @@ public static class CollectionExtensions
                 id, cancellationToken);
 
             if (collection is null)
-                return Results.NotFound();
+                return CollectionNotFound(id);
 
             var quote = await quoteRepository.GetByIdAsync(
                 request.QuoteId, cancellationToken);
 
             if (quote is null)
-                return Results.NotFound(
-                    new { message = "Quote not found." });
+                return Results.Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Quote not found.",
+                    detail: $"Quote {request.QuoteId} does not exist.");
 
             try
             {
+                // All mutation goes through the aggregate root.
                 collection.AddItem(request.QuoteId);
 
                 await collectionRepository.UpdateAsync(
@@ -82,18 +81,9 @@ public static class CollectionExtensions
 
                 return Results.NoContent();
             }
-            catch (ArgumentException ex)
+            catch (CollectionDomainException ex)
             {
-                return Results.ValidationProblem(
-                    new Dictionary<string, string[]>
-                    {
-                        ["quoteId"] = [ex.Message]
-                    });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Results.Conflict(
-                    new { message = ex.Message });
+                return InvariantViolated(ex);
             }
         });
 
@@ -110,7 +100,7 @@ public static class CollectionExtensions
                 id, cancellationToken);
 
             if (collection is null)
-                return Results.NotFound();
+                return CollectionNotFound(id);
 
             try
             {
@@ -121,10 +111,12 @@ public static class CollectionExtensions
 
                 return Results.NoContent();
             }
-            catch (InvalidOperationException ex)
+            catch (CollectionItemNotFoundException ex)
             {
-                return Results.NotFound(
-                    new { message = ex.Message });
+                return Results.Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Quote not in collection.",
+                    detail: ex.Message);
             }
         });
 
@@ -138,7 +130,7 @@ public static class CollectionExtensions
                 id, cancellationToken);
 
             if (collection is null)
-                return Results.NotFound();
+                return CollectionNotFound(id);
 
             await repository.DeleteAsync(
                 collection, cancellationToken);
@@ -148,4 +140,17 @@ public static class CollectionExtensions
 
         return app;
     }
+
+    // Domain invariant violation -> 400 ProblemDetails
+    private static IResult InvariantViolated(CollectionDomainException ex) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            title: "Collection rule violated.",
+            detail: ex.Message);
+
+    private static IResult CollectionNotFound(int id) =>
+        Results.Problem(
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Collection not found.",
+            detail: $"Collection {id} does not exist.");
 }
