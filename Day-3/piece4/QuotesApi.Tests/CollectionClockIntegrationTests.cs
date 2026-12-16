@@ -14,6 +14,17 @@ namespace QuotesApi.Tests;
 [Collection(SqlServerFixture.CollectionName)]
 public class CollectionExtensionsTests
 {
+    // Write endpoints require the "can-edit-collections" policy, so these
+    // tests call them as an authenticated user holding the quotes.write scope.
+    private static readonly TestIdentity CollectionEditor =
+        new("collection-editor", "quotes.write");
+
+    private static HttpClient CreateEditorClient(TestWebApplicationFactory factory)
+    {
+        var client = factory.CreateClient();
+        CollectionEditor.ApplyTo(client.DefaultRequestHeaders);
+        return client;
+    }
     [Theory]
     [InlineData("", 1)]
     [InlineData("Valid name", 0)]
@@ -21,8 +32,9 @@ public class CollectionExtensionsTests
         string name,
         int ownerId)
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
 
         using var response = await client.PostAsJsonAsync(
             "/api/collections", new CreateCollectionRequest(name, ownerId));
@@ -41,8 +53,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task CreateCollection_WithValidRequest_PersistsCollection()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
 
         using var response = await client.PostAsJsonAsync(
             "/api/collections",
@@ -100,8 +113,9 @@ public class CollectionExtensionsTests
         var clock = new FakeClock { UtcNow = fixedTime };
         await using var factory = new TestWebApplicationFactory(
             useBlockingCollectionRepository: false,
-            clockOverride: clock);
-        using var client = factory.CreateClient();
+            clockOverride: clock,
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
 
         int collectionId;
         int quoteId;
@@ -138,8 +152,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task AddItem_WithUnknownCollection_ReturnsNotFound()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
 
         using var response = await client.PostAsJsonAsync(
             "/api/collections/987654/items",
@@ -151,8 +166,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task AddItem_WithUnknownQuote_ReturnsNotFoundMessage()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
         int collectionId;
         using (var scope = factory.Services.CreateScope())
         {
@@ -172,8 +188,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task AddItem_WithDuplicateQuote_ReturnsConflictAndPreservesSingleItem()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
         int collectionId;
         int quoteId;
         using (var scope = factory.Services.CreateScope())
@@ -208,8 +225,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task RemoveItem_WithExistingQuote_RemovesPersistedItem()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
         int collectionId;
         using (var scope = factory.Services.CreateScope())
         {
@@ -236,8 +254,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task RemoveItem_WithUnknownQuote_ReturnsNotFound()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
         int collectionId;
         using (var scope = factory.Services.CreateScope())
         {
@@ -254,8 +273,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task RemoveItem_WithUnknownCollection_ReturnsNotFound()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
 
         using var response = await client.DeleteAsync(
             "/api/collections/987654/items/42");
@@ -266,8 +286,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task DeleteCollection_WithExistingId_RemovesCollection()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
         int collectionId;
         using (var scope = factory.Services.CreateScope())
         {
@@ -289,8 +310,9 @@ public class CollectionExtensionsTests
     [Fact]
     public async Task DeleteCollection_WithUnknownId_ReturnsNotFound()
     {
-        await using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient();
+        await using var factory = new TestWebApplicationFactory(
+            useTestAuthentication: true);
+        using var client = CreateEditorClient(factory);
 
         using var response = await client.DeleteAsync("/api/collections/987654");
 
