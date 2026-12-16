@@ -21,6 +21,7 @@ public static class QuotesTelemetry
         public const string AuthAuthenticate = "auth.authenticate";
         public const string RefreshTokenRotate = "refresh_token.rotate";
         public const string QuoteDelete = "quote.delete";
+        public const string ComputeRecommendations = "compute-recommendations";
     }
 
     public static class Tags
@@ -29,6 +30,11 @@ public static class QuotesTelemetry
         public const string RefreshTokenOutcome = "quotes.refresh_token.outcome";
         public const string QuoteId = "quotes.quote.id";
         public const string QuoteDeleteOutcome = "quotes.quote.delete.outcome";
+        // Internal numeric user id from the token; never an email.
+        public const string UserId = "user.id";
+        public const string RecommendationCount = "quotes.recommendations.count";
+        public const string RecommendationExternal = "quotes.recommendations.external";
+        public const string RecommendationOutcome = "quotes.recommendations.outcome";
     }
 
     /// <summary>Marks the span as failed and records the exception event.</summary>

@@ -15,6 +15,7 @@ using Serilog;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using QuotesApi.Diagnostics;
+using QuotesApi.Recommendations;
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog replaces the default logging providers. ILogger<T> injection is
@@ -74,6 +75,9 @@ builder.Services.AddOpenTelemetry()
     });
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Typed HttpClient for the external quote service used by recommendations.
+builder.Services.AddRecommendations(builder.Configuration);
 
 
 var jwtSecret = builder.Configuration["Jwt:Secret"]
@@ -212,6 +216,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapQuoteEndpoints();
+app.MapRecommendationEndpoints();
 app.MapCollectionEndpoints();
 
 app.MapAuthEndpoints();
