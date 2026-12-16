@@ -109,6 +109,12 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("delete-own-quote", policy =>
         policy.AddRequirements(new DeleteOwnQuoteRequirement()));
+
+    // Every mutating collections endpoint: an authenticated caller holding the
+    // write scope. Anonymous callers get 401, callers without the scope get 403.
+    options.AddPolicy(QuotesApi.Collections.CollectionExtensions.EditCollectionsPolicy, policy =>
+        policy.RequireAuthenticatedUser()
+              .RequireClaim("scope", "quotes.write"));
 });
 
 

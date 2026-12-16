@@ -6,6 +6,9 @@ namespace QuotesApi.Collections;
 
 public static class CollectionExtensions
 {
+    // Authorization policy required by every endpoint that changes a collection.
+    public const string EditCollectionsPolicy = "can-edit-collections";
+
     public static IEndpointRouteBuilder MapCollectionEndpoints(
         this IEndpointRouteBuilder app)
     {
@@ -36,7 +39,7 @@ public static class CollectionExtensions
                         ["collection"] = [ex.Message]
                     });
             }
-        });
+        }).RequireAuthorization(EditCollectionsPolicy);
 
         // GET: Retrieve a collection
         app.MapGet("/api/collections/{id:int}", async (
@@ -96,7 +99,7 @@ public static class CollectionExtensions
                 return Results.Conflict(
                     new { message = ex.Message });
             }
-        });
+        }).RequireAuthorization(EditCollectionsPolicy);
 
         // DELETE: Remove a quote from a collection
         app.MapDelete(
@@ -127,7 +130,7 @@ public static class CollectionExtensions
                 return Results.NotFound(
                     new { message = ex.Message });
             }
-        });
+        }).RequireAuthorization(EditCollectionsPolicy);
 
         // DELETE: Delete a collection
         app.MapDelete("/api/collections/{id:int}", async (
@@ -145,7 +148,7 @@ public static class CollectionExtensions
                 collection, cancellationToken);
 
             return Results.NoContent();
-        });
+        }).RequireAuthorization(EditCollectionsPolicy);
 
         return app;
     }
