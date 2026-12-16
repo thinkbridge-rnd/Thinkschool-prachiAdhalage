@@ -20,6 +20,7 @@ using QuotesApi.Auth;
 using QuotesApi.Data;
 using QuotesApi.Diagnostics;
 using QuotesApi.Models;
+using QuotesApi.Recommendations;
 using Serilog.Core;
 using Serilog.Events;
 
@@ -252,6 +253,54 @@ public class TracingIntegrationTests
     }
 
     [Fact]
+    public async Task Recommendations_NestEfAndHttpClientSpans_UnderComputeRecommendationsSpan()
+    {
+        await using var stub = new StubHttpServer(
+            """{"id":1,"quote":"Stay curious.","author":"External Author"}""",
+            "application/json");
+        var capture = new Capture();
+        await using var factory = new TestWebApplicationFactory(useTestAuthentication: true);
+        using var client = CreateClient(factory, capture, services =>
+            services.AddHttpClient<QuoteRecommendationClient>(http =>
+                http.BaseAddress = new Uri(stub.Url + "/")));
+        int quoteId;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<QuotesDbContext>();
+            quoteId = (await IntegrationTestData.AddQuoteAsync(db)).Id;
+            await IntegrationTestData.AddQuoteAsync(db);
+        }
+
+        var path = $"/api/quotes/{quoteId}/recommendations";
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        new TestIdentity("user-42").ApplyTo(request.Headers);
+        using var response = await client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("sameAuthor").GetArrayLength().Should().BeGreaterThan(0);
+        body.GetProperty("external").GetProperty("author").GetString().Should().Be("External Author");
+
+        var server = await capture.ServerSpanAsync(path);
+        server.GetTagItem("http.route").Should().Be("/api/quotes/{id:int}/recommendations");
+
+        var custom = capture.CustomSpansIn(server).Should().ContainSingle().Subject;
+        custom.OperationName.Should().Be(QuotesTelemetry.Spans.ComputeRecommendations);
+        custom.ParentSpanId.Should().Be(server.SpanId);
+        custom.GetTagItem(QuotesTelemetry.Tags.UserId).Should().Be("user-42");
+        custom.GetTagItem(QuotesTelemetry.Tags.QuoteId).Should().Be(quoteId);
+        custom.GetTagItem(QuotesTelemetry.Tags.RecommendationExternal).Should().Be("ok");
+
+        capture.DbSpansIn(server).Should().Contain(span => span.ParentSpanId == custom.SpanId);
+
+        var outbound = await capture.WaitForAsync(() => capture.Spans.SingleOrDefault(span =>
+            span.Source.Name == HttpClientSource && span.TraceId == server.TraceId));
+        outbound.Kind.Should().Be(ActivityKind.Client);
+        outbound.ParentSpanId.Should().Be(custom.SpanId);
+        outbound.GetTagItem("http.response.status_code").Should().Be(200);
+    }
+
+    [Fact]
     public async Task OutboundHttpClientCall_IsNestedClientSpan_AndPropagatesTraceparent()
     {
         await using var stub = new StubHttpServer();
@@ -346,8 +395,8 @@ public class TracingIntegrationTests
 
                 if (outboundTarget is not null)
                 {
-                    // Test-only endpoint: the API has no outbound calls of its own,
-                    // so this branch makes a real HttpClient call inside a request.
+                    // Test-only endpoint that makes a raw HttpClient call to an
+                    // arbitrary target inside a request.
                     services.AddSingleton<IStartupFilter>(new OutboundCallStartupFilter(outboundTarget));
                 }
 
@@ -487,8 +536,15 @@ public class TracingIntegrationTests
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _loop;
 
-        public StubHttpServer()
+        private readonly byte[] _response;
+
+        public StubHttpServer(string body = "ok", string contentType = "text/plain")
         {
+            var bodyBytes = Encoding.UTF8.GetBytes(body);
+            _response = Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 200 OK\r\nContent-Type: {contentType}\r\nContent-Length: {bodyBytes.Length}\r\nConnection: close\r\n\r\n")
+                .Concat(bodyBytes).ToArray();
+
             _listener.Start();
             Url = $"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}/downstream";
             _loop = Task.Run(AcceptLoopAsync);
@@ -516,9 +572,7 @@ public class TracingIntegrationTests
                     }
                     ReceivedTraceparent.TrySetResult(string.Empty);
 
-                    var response = Encoding.ASCII.GetBytes(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
-                    await stream.WriteAsync(response, _stop.Token);
+                    await stream.WriteAsync(_response, _stop.Token);
                 }
             }
             catch (OperationCanceledException)
