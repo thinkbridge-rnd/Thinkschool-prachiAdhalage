@@ -8,7 +8,8 @@ public class CollectionCancellationTests
     [Fact]
     public async Task GetCollection_WhenRequestIsCancelled_DoesNotComplete()
     {
-        await using var factory = new TestWebApplicationFactory();
+        await using var factory = new TestWebApplicationFactory(
+            useBlockingRepository: true);
         using var client = factory.CreateClient();
 
         using var cts = new CancellationTokenSource();
