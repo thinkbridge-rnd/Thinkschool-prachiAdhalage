@@ -56,6 +56,19 @@ public class QuoteRepository : IQuoteRepository
     return quote;
 }
 
+    public async Task<IReadOnlyList<Quote>> GetByIdsAsync(
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+            return [];
+
+        return await _context.Quotes
+            .AsNoTracking()
+            .Where(q => ids.Contains(q.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Quote> AddAsync(
         Quote quote,
         CancellationToken cancellationToken)

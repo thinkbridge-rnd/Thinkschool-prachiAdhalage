@@ -21,6 +21,7 @@ public static class QuotesTelemetry
         public const string AuthAuthenticate = "auth.authenticate";
         public const string RefreshTokenRotate = "refresh_token.rotate";
         public const string QuoteDelete = "quote.delete";
+        public const string CollectionLoadQuotes = "collection.load_quotes";
     }
 
     public static class Tags
@@ -29,6 +30,7 @@ public static class QuotesTelemetry
         public const string RefreshTokenOutcome = "quotes.refresh_token.outcome";
         public const string QuoteId = "quotes.quote.id";
         public const string QuoteDeleteOutcome = "quotes.quote.delete.outcome";
+        public const string CollectionItemCount = "quotes.collection.item_count";
     }
 
     /// <summary>Marks the span as failed and records the exception event.</summary>
