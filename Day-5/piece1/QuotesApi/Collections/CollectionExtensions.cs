@@ -1,6 +1,7 @@
 
 using Microsoft.AspNetCore.Routing;
 using QuotesApi.Common;
+using QuotesApi.Diagnostics;
 
 namespace QuotesApi.Collections;
 
@@ -50,6 +51,44 @@ public static class CollectionExtensions
             return collection is null
                 ? Results.NotFound()
                 : Results.Ok(collection);
+        });
+
+        // GET: The quotes in a collection, in the order they were added.
+        // Deliberately slow (Day 5 trace diagnosis): after loading the
+        // collection it loads each quote with its own query inside the loop,
+        // so a collection with N items costs 1 + N database round trips (N+1).
+        app.MapGet("/api/collections/{id:int}/quotes", async (
+            int id,
+            ICollectionRepository collectionRepository,
+            IQuoteRepository quoteRepository,
+            CancellationToken cancellationToken) =>
+        {
+            var collection = await collectionRepository.GetByIdAsync(
+                id, cancellationToken);
+
+            if (collection is null)
+                return Results.NotFound();
+
+            // Custom span around the quote loading, so the trace shows exactly
+            // where the time goes: every per-item query nests under it.
+            using var activity = QuotesTelemetry.ActivitySource.StartActivity(
+                QuotesTelemetry.Spans.CollectionLoadQuotes);
+            activity?.SetTag(
+                QuotesTelemetry.Tags.CollectionItemCount, collection.Items.Count);
+
+            var quotes = new List<QuotesApi.Models.Quote>();
+
+            foreach (var item in collection.Items.OrderBy(item => item.AddedAt))
+            {
+                // One query per item: this is the N+1.
+                var quote = await quoteRepository.GetByIdAsync(
+                    item.QuoteId, cancellationToken);
+
+                if (quote is not null)
+                    quotes.Add(quote);
+            }
+
+            return Results.Ok(quotes);
         });
 
         // POST: Add a quote to a collection
