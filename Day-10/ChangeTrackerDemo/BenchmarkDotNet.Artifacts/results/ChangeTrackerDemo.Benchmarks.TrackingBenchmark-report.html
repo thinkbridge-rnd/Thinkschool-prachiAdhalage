@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>ChangeTrackerDemo.Benchmarks.TrackingBenchmark-20261217-103324</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.14.0, Windows 11 (10.0.26300.9974)
+Unknown processor
+.NET SDK 10.0.404
+  [Host]     : .NET 10.0.15 (10.0.1526.53008), X64 RyuJIT AVX-512F+CD+BW+DQ+VL+VBMI
+  DefaultJob : .NET 10.0.15 (10.0.1526.53008), X64 RyuJIT AVX-512F+CD+BW+DQ+VL+VBMI
+</code></pre>
+<pre><code></code></pre>
+
+<table>
+<thead><tr><th>Method   </th><th>Mean</th><th>Error</th><th>StdDev</th><th>Median</th><th>Ratio</th><th>RatioSD</th><th>Gen0</th><th>Gen1</th><th>Gen2</th><th>Allocated</th><th>Alloc Ratio</th>
+</tr>
+</thead><tbody><tr><td>TrackingQuery</td><td>27.90 ms</td><td>0.868 ms</td><td>2.546 ms</td><td>27.01 ms</td><td>1.01</td><td>0.13</td><td>1468.7500</td><td>968.7500</td><td>468.7500</td><td>9.12 MB</td><td>1.00</td>
+</tr><tr><td>NoTrackingQuery</td><td>11.68 ms</td><td>0.233 ms</td><td>0.414 ms</td><td>11.68 ms</td><td>0.42</td><td>0.04</td><td>656.2500</td><td>343.7500</td><td>140.6250</td><td>3.81 MB</td><td>0.42</td>
+</tr></tbody></table>
+</body>
+</html>
