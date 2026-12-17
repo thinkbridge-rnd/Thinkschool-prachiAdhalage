@@ -543,6 +543,9 @@ public class TracingIntegrationTests
         public Task<Quote?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Simulated repository failure");
 
+        public Task<IReadOnlyList<Quote>> GetByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Simulated repository failure");
+
         public Task<Quote> AddAsync(Quote quote, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Simulated repository failure");
 

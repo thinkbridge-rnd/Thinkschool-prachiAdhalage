@@ -54,9 +54,9 @@ public static class CollectionExtensions
         });
 
         // GET: The quotes in a collection, in the order they were added.
-        // Deliberately slow (Day 5 trace diagnosis): after loading the
-        // collection it loads each quote with its own query inside the loop,
-        // so a collection with N items costs 1 + N database round trips (N+1).
+        // Two database round trips regardless of collection size: one for the
+        // collection and its items, one for all of its quotes (WHERE Id IN).
+        // This replaced an N+1 loop that ran one query per item (Day 5).
         app.MapGet("/api/collections/{id:int}/quotes", async (
             int id,
             ICollectionRepository collectionRepository,
@@ -70,23 +70,28 @@ public static class CollectionExtensions
                 return Results.NotFound();
 
             // Custom span around the quote loading, so the trace shows exactly
-            // where the time goes: every per-item query nests under it.
+            // where the time goes: the single batched query nests under it.
             using var activity = QuotesTelemetry.ActivitySource.StartActivity(
                 QuotesTelemetry.Spans.CollectionLoadQuotes);
             activity?.SetTag(
                 QuotesTelemetry.Tags.CollectionItemCount, collection.Items.Count);
 
-            var quotes = new List<QuotesApi.Models.Quote>();
+            var orderedItems = collection.Items
+                .OrderBy(item => item.AddedAt)
+                .ToList();
 
-            foreach (var item in collection.Items.OrderBy(item => item.AddedAt))
-            {
-                // One query per item: this is the N+1.
-                var quote = await quoteRepository.GetByIdAsync(
-                    item.QuoteId, cancellationToken);
+            // One query for all quotes instead of one query per item.
+            var quotesById = (await quoteRepository.GetByIdsAsync(
+                    orderedItems.Select(item => item.QuoteId).ToList(),
+                    cancellationToken))
+                .ToDictionary(quote => quote.Id);
 
-                if (quote is not null)
-                    quotes.Add(quote);
-            }
+            // The IN query returns rows in no particular order, so restore the
+            // order the items were added in; skip quotes that no longer exist.
+            var quotes = orderedItems
+                .Where(item => quotesById.ContainsKey(item.QuoteId))
+                .Select(item => quotesById[item.QuoteId])
+                .ToList();
 
             return Results.Ok(quotes);
         });

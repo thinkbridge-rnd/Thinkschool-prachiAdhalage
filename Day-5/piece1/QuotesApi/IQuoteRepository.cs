@@ -13,6 +13,12 @@ public interface IQuoteRepository
         int id,
         CancellationToken cancellationToken);
 
+    // Loads every requested quote in a single query (WHERE Id IN (...)).
+    // Missing or soft-deleted ids are simply absent from the result.
+    Task<IReadOnlyList<Quote>> GetByIdsAsync(
+        IReadOnlyCollection<int> ids,
+        CancellationToken cancellationToken);
+
     Task<Quote> AddAsync(
         Quote quote,
         CancellationToken cancellationToken);
