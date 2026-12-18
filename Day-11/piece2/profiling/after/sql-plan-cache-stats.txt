@@ -1,0 +1,6 @@
+cached_plans executions avg_logical_reads avg_cpu_ms avg_elapsed_ms
+------------ ---------- ----------------- ---------- --------------
+1 8759 532 26.57 32.65
+other_quotes_queries
+--------------------
+0

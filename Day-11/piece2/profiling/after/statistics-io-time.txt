@@ -1,0 +1,17 @@
+CPU time = 0 ms,  elapsed time = 0 ms.
+CPU time = 0 ms,  elapsed time = 0 ms.
+
+=== page 1 (@skip = 0) ===
+CPU time = 0 ms,  elapsed time = 0 ms.
+CPU time = 1 ms, elapsed time = 3 ms.
+Table 'Quotes'. Scan count 21, logical reads 119, physical reads 0
+CPU time = 0 ms,  elapsed time = 3 ms.
+CPU time = 1 ms,  elapsed time = 7 ms.
+
+=== page 35 (@skip = 680) ===
+CPU time = 0 ms,  elapsed time = 0 ms.
+CPU time = 0 ms, elapsed time = 0 ms.
+Table 'Quotes'. Scan count 21, logical reads 694, physical reads 0
+CPU time = 10 ms,  elapsed time = 9 ms.
+CPU time = 10 ms,  elapsed time = 10 ms.
+CPU time = 0 ms,  elapsed time = 0 ms.
