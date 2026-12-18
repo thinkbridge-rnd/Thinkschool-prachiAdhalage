@@ -1,0 +1,25 @@
+DBCC execution completed. If DBCC printed error messages, contact your system administrator.
+=== Query 1: page of distinct authors (runs once per request) ===
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 6 ms, elapsed time = 6 ms.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0
+Table 'Workfile'. Scan count 0, logical reads 0, physical reads 0
+Table 'Quotes'. Scan count 1, logical reads 1109, physical reads 0
+ SQL Server Execution Times:
+   CPU time = 78 ms,  elapsed time = 83 ms.
+ SQL Server Execution Times:
+   CPU time = 89 ms,  elapsed time = 89 ms.
+=== Query 2: quotes for ONE author (runs once PER AUTHOR = the N in N+1) ===
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+SQL Server parse and compile time: 
+   CPU time = 1 ms, elapsed time = 1 ms.
+Table 'Quotes'. Scan count 1, logical reads 1109, physical reads 0
+ SQL Server Execution Times:
+   CPU time = 30 ms,  elapsed time = 37 ms.
+ SQL Server Execution Times:
+   CPU time = 40 ms,  elapsed time = 39 ms.
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.

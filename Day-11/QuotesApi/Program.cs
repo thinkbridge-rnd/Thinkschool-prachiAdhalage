@@ -21,6 +21,7 @@ using QuotesApi.Diagnostics;
 using QuotesApi.Resilience;
 using QuotesApi.Seed;
 using QuotesApi.Recommendations;
+using QuotesApi.Authors;
 using QuotesApi.Configuration;
 using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
@@ -328,6 +329,8 @@ if (app.Configuration.GetValue<bool>("Seed:Enabled"))
 app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
 app.MapRecommendationEndpoints();
+// Day 11: deliberately slow N+1 endpoint for profiling (see Authors/AuthorEndpoints.cs).
+app.MapAuthorEndpoints();
 
 app.MapAuthEndpoints();
 

@@ -1,0 +1,13 @@
+=== Query 1: page of distinct authors (runs 1x per request) ===
+ActualRows Execs  EstRows  EstIO EstCPU   Cost  Operator
+        20     1       20  0.000  0.000  3.980  STATEMENT
+        20     1       20  0.000  0.000  3.980    |--Top(OFFSET EXPRESSION:(CONVERT_IMPLICIT(bigint,[@p],0)),TOP EXPRESSION:(CONVERT_IMPLICIT(bigint,[@p1],0)))
+        20     1       20  0.011  0.016  3.980         |--Sort(ORDER BY:([q].[Author] ASC))
+      1000     1     1001  0.000  3.053  3.953              |--Hash Match(Aggregate, HASH:([q].[Author]), RESIDUAL:([QuotesDb_Day11].[dbo].[Quotes].[Author] as [q].[Author] = [QuotesDb_Day11].[dbo].[Quotes].[Author] as [q].[Author]))
+     50000     1    50000  0.820  0.055  0.875                   |--Clustered Index Scan(OBJECT:([QuotesDb_Day11].[dbo].[Quotes].[PK_Quotes] AS [q]), WHERE:([QuotesDb_Day11].[dbo].[Quotes].[IsDeleted] as [q].[IsDeleted]=(0)))
+
+=== Query 2: quotes for ONE author (runs N x per request) ===
+ActualRows Execs  EstRows  EstIO EstCPU   Cost  Operator
+        50     1       50  0.000  0.000  0.884  STATEMENT
+        50     1       50  0.000  0.009  0.884    |--Filter(WHERE:([QuotesDb_Day11].[dbo].[Quotes].[Author] as [q].[Author]=[@author]))
+     50000     1       50  0.820  0.055  0.875         |--Clustered Index Scan(OBJECT:([QuotesDb_Day11].[dbo].[Quotes].[PK_Quotes] AS [q]),  WHERE:([QuotesDb_Day11].[dbo].[Quotes].[IsDeleted] as [q].[IsDeleted]=(0)) ORDERED FORWARD)
