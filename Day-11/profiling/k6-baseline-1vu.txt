@@ -1,0 +1,28 @@
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: -
+        output: -
+     scenarios: (100.00%) 1 scenario, 1 max VUs, 1m0s max duration (incl. graceful stop):
+              * baseline: 1 looping VUs for 30s (gracefulStop: 30s)
+  █ TOTAL RESULTS 
+    checks_total.......: 48      1.585643/s
+    checks_succeeded...: 100.00% 48 out of 48
+    checks_failed......: 0.00%   0 out of 48
+    ✓ status is 200
+    HTTP
+    http_req_duration..............: avg=630.36ms min=584.44ms med=605ms    p(50)=605ms    p(90)=680.81ms p(95)=727.12ms p(99)=817.06ms max=841.6ms 
+      { expected_response:true }...: avg=630.36ms min=584.44ms med=605ms    p(50)=605ms    p(90)=680.81ms p(95)=727.12ms p(99)=817.06ms max=841.6ms 
+    http_req_failed................: 0.00%  0 out of 48
+    http_reqs......................: 48     1.585643/s
+    EXECUTION
+    iteration_duration.............: avg=630.71ms min=584.62ms med=605.16ms p(50)=605.16ms p(90)=680.98ms p(95)=727.26ms p(99)=819.22ms max=845.47ms
+    iterations.....................: 48     1.585643/s
+    vus............................: 1      min=1       max=1
+    vus_max........................: 1      min=1       max=1
+    NETWORK
+    data_received..................: 3.5 MB 115 kB/s
+    data_sent......................: 5.5 kB 182 B/s
