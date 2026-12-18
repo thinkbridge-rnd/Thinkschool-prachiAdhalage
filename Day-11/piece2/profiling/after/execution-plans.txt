@@ -1,0 +1,15 @@
+=== page 1 (@skip = 0) ===
+ActualRows Execs  EstRows   Cost  Operator
+      1000     1     1000  0.063    |--Nested Loops(Inner Join, OUTER REFERENCES:([q0].[Author]))
+        20     1       20  0.017         |--Top(OFFSET EXPRESSION:(CONVERT_IMPLICIT(bigint,[@skip],0)),TOP EXPRESSION:(CONVERT_IMPLICIT(bigint,[@pageSize],0)))
+        20     1       20  0.017         |    |--Stream Aggregate(GROUP BY:([q0].[Author]))
+      1001     1      999  0.017         |         |--Index Seek(OBJECT:([QuotesDb_Day11_Fix].[dbo].[Quotes].[IX_Quotes_IsDeleted_Author] AS [q0]), SEEK:([q0].[IsDeleted]=(0)) ORDERED FORWARD)
+      1000    20       50  0.041         |--Index Seek(OBJECT:([QuotesDb_Day11_Fix].[dbo].[Quotes].[IX_Quotes_IsDeleted_Author] AS [q]), SEEK:([q].[IsDeleted]=(0) AND [q].[Author]=[QuotesDb_Day11_Fix].[dbo].[Quotes].[Author]
+
+=== page 35 (@skip = 680) ===
+ActualRows Execs  EstRows   Cost  Operator
+      1000     1     1000  0.063    |--Nested Loops(Inner Join, OUTER REFERENCES:([q0].[Author]))
+        20     1       20  0.017         |--Top(OFFSET EXPRESSION:(CONVERT_IMPLICIT(bigint,[@skip],0)),TOP EXPRESSION:(CONVERT_IMPLICIT(bigint,[@pageSize],0)))
+       700     1       20  0.017         |    |--Stream Aggregate(GROUP BY:([q0].[Author]))
+     35001     1      999  0.017         |         |--Index Seek(OBJECT:([QuotesDb_Day11_Fix].[dbo].[Quotes].[IX_Quotes_IsDeleted_Author] AS [q0]), SEEK:([q0].[IsDeleted]=(0)) ORDERED FORWARD)
+      1000    20       50  0.041         |--Index Seek(OBJECT:([QuotesDb_Day11_Fix].[dbo].[Quotes].[IX_Quotes_IsDeleted_Author] AS [q]), SEEK:([q].[IsDeleted]=(0) AND [q].[Author]=[QuotesDb_Day11_Fix].[dbo].[Quotes].[Author]

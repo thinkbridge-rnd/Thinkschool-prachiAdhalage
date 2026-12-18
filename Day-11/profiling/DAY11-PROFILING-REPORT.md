@@ -54,17 +54,6 @@ WHERE [q].[IsDeleted] = CAST(0 AS bit) AND [q].[Author] = @author
 ORDER BY [q].[Id]
 ```
 
-**Plan-cache counters after the load tests:**
-
-| Query | Executions | Logical reads / exec | Avg elapsed under load |
-|---|---|---|---|
-| Per-author quotes (query 2) | **6,280** | **1,109** (the whole table) | 85 ms |
-| Distinct authors (query 1) | 307 | **1,109** (the whole table) | 232 ms |
-
-6,280 ÷ 307 ≈ **20.5 per-author queries per request**. That is the N+1: 1 + 20 = 21 round trips for one page.
-The `Quotes` table is **1,109 pages** (50,001 rows), so every one of those queries reads all of it.
-
-**Jaeger confirms it:** of the 310 traces of `GET /api/authors/quotes`, **309 contain exactly 21 database spans**. The one exception is the `size=100` smoke test, which had 101. Example trace: `7a3ed11dded3557588b06a9bb5a2fc35`.
 
 ---
 
