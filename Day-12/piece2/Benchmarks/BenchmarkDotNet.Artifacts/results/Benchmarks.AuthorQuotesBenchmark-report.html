@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>Benchmarks.AuthorQuotesBenchmark-20261219-143350</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.9974)
+11th Gen Intel Core i5-1135G7 2.40GHz (Max: 2.42GHz), 1 CPU, 8 logical and 4 physical cores
+.NET SDK 10.0.404
+  [Host]     : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
+  DefaultJob : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v4
+</code></pre>
+<pre><code></code></pre>
+
+<table>
+<thead><tr><th>Method</th><th>Page</th><th>Mean</th><th>Error</th><th>StdDev</th><th>Ratio</th><th>RatioSD</th><th>Gen0</th><th>Gen1</th><th>Allocated</th><th>Alloc Ratio</th>
+</tr>
+</thead><tbody><tr><td>EfCore</td><td>1</td><td>7.000 ms</td><td>0.1655 ms</td><td>0.4775 ms</td><td>1.00</td><td>0.10</td><td>171.8750</td><td>46.8750</td><td>805.41 KB</td><td>1.00</td>
+</tr><tr><td>Dapper</td><td>1</td><td>5.805 ms</td><td>0.0919 ms</td><td>0.0815 ms</td><td>0.83</td><td>0.06</td><td>78.1250</td><td>23.4375</td><td>369.5 KB</td><td>0.46</td>
+</tr><tr><td>EfCore</td><td>35</td><td>15.040 ms</td><td>0.2999 ms</td><td>0.6831 ms</td><td>1.00</td><td>0.06</td><td>156.2500</td><td>62.5000</td><td>824.37 KB</td><td>1.00</td>
+</tr><tr><td>Dapper</td><td>35</td><td>14.008 ms</td><td>0.2472 ms</td><td>0.2191 ms</td><td>0.93</td><td>0.04</td><td>78.1250</td><td>31.2500</td><td>379.26 KB</td><td>0.46</td>
+</tr></tbody></table>
+</body>
+</html>

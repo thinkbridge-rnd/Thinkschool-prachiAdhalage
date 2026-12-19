@@ -1,0 +1,28 @@
+[
+  { "author": "Aristotle", "text": "Well begun is half done.", "createdAt": "2026-06-05T08:00:00Z" },
+  { "author": "Aristotle", "text": "Hope is a waking dream.", "createdAt": "2026-06-26T12:15:00Z" },
+  { "author": "Aristotle", "text": "Quality is not an act, it is a habit.", "createdAt": "2026-08-14T09:40:00Z" },
+  { "author": "Aristotle", "text": "The roots of education are bitter, but the fruit is sweet.", "createdAt": "2026-11-20T17:05:00Z" },
+
+  { "author": "Marcus Aurelius", "text": "The happiness of your life depends upon the quality of your thoughts.", "createdAt": "2026-06-20T05:00:00Z" },
+  { "author": "Marcus Aurelius", "text": "Loss is nothing else but change, and change is Nature's delight.", "createdAt": "2026-08-01T05:00:00Z" },
+  { "author": "Marcus Aurelius", "text": "Accept the things to which fate binds you.", "createdAt": "2026-08-01T05:00:00Z" },
+  { "author": "Marcus Aurelius", "text": "When you arise in the morning, think of what a precious privilege it is to be alive.", "createdAt": "2026-10-25T20:45:00Z" },
+
+  { "author": "Seneca", "text": "Every new beginning comes from some other beginning's end.", "createdAt": "2026-07-02T06:15:00Z" },
+  { "author": "Seneca", "text": "Begin at once to live, and count each separate day as a separate life.", "createdAt": "2026-07-19T14:40:00Z" },
+  { "author": "Seneca", "text": "As is a tale, so is life: not how long it is, but how good it is, is what matters.", "createdAt": "2026-08-30T09:05:00Z" },
+  { "author": "Seneca", "text": "Associate with people who are likely to improve you.", "createdAt": "2026-08-30T18:20:00Z" },
+  { "author": "Seneca", "text": "If a man knows not to which port he sails, no wind is favorable.", "createdAt": "2026-10-11T07:00:00Z", "isDeleted": true },
+  { "author": "Seneca", "text": "True happiness is to enjoy the present, without anxious dependence upon the future.", "createdAt": "2026-11-05T11:30:00Z" },
+
+  { "author": "Rumi", "text": "Yesterday I was clever, so I wanted to change the world. Today I am wise, so I am changing myself.", "createdAt": "2026-09-10T16:00:00Z" },
+  { "author": "Rumi", "text": "Set your life on fire. Seek those who fan your flames.", "createdAt": "2026-09-24T16:00:00Z" },
+  { "author": "Rumi", "text": "Be like a tree and let the dead leaves drop.", "createdAt": "2026-11-28T03:10:00Z" },
+
+  { "author": "Benjamin Franklin", "text": "Well done is better than well said.", "createdAt": "2026-09-15T10:00:00Z" },
+  { "author": "Benjamin Franklin", "text": "An investment in knowledge pays the best interest.", "createdAt": "2026-10-01T23:30:00Z" },
+  { "author": "Benjamin Franklin", "text": "Lost time is never found again.", "createdAt": "2026-10-02T00:30:00Z" },
+
+  { "author": "Socrates", "text": "The unexamined life is not worth living.", "createdAt": "2026-10-18T13:00:00Z" }
+]
