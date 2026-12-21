@@ -1,0 +1,60 @@
+<main>
+  <h1>Quotes</h1>
+
+  <label class="search">
+    Search this page
+    <input
+      #search
+      type="search"
+      placeholder="Author or text"
+      [value]="searchTerm()"
+      (input)="searchTerm.set(search.value)"
+    />
+  </label>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state" data-testid="loading">Loading quotes…</p>
+    }
+    @case ('error') {
+      <div class="state error" data-testid="error" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" (click)="retry()">Retry</button>
+      </div>
+    }
+    @case ('success') {
+      @if (searchTerm().trim()) {
+        <p class="summary" data-testid="summary">
+          {{ filteredQuotes().length }} of {{ quotes().length }} quotes on this page match
+          "{{ searchTerm().trim() }}"
+        </p>
+      }
+      <ul class="quotes">
+        @for (quote of filteredQuotes(); track quote.id) {
+          <li data-testid="quote">
+            <blockquote>{{ quote.text }}</blockquote>
+            <span class="author">— {{ quote.author }}</span>
+          </li>
+        } @empty {
+          <li class="state" data-testid="empty">
+            @if (quotes().length === 0) {
+              No quotes on this page.
+            } @else {
+              No quotes on this page match "{{ searchTerm().trim() }}".
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  <nav class="pager">
+    <button type="button" (click)="previousPage()" [disabled]="!hasPreviousPage() || status() === 'loading'">
+      Previous
+    </button>
+    <span data-testid="page">Page {{ page() }}</span>
+    <button type="button" (click)="nextPage()" [disabled]="!hasNextPage() || status() === 'loading'">
+      Next
+    </button>
+  </nav>
+</main>
