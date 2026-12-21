@@ -17,4 +17,10 @@ export class QuoteService {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<Quote[]>(this.baseUrl, { params });
   }
+
+  // GET /api/quotes/{id} returns one quote, or 404 with no body when the id
+  // does not exist or the quote is soft-deleted (global query filter).
+  getQuoteById(id: number): Observable<Quote> {
+    return this.http.get<Quote>(`${this.baseUrl}/${id}`);
+  }
 }

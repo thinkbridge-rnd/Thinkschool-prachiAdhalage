@@ -12,6 +12,8 @@
     />
   </label>
 
+  <div class="layout">
+  <section class="list" aria-label="Quotes list">
   @switch (status()) {
     @case ('loading') {
       <p class="state" data-testid="loading">Loading quotes…</p>
@@ -32,8 +34,16 @@
       <ul class="quotes">
         @for (quote of filteredQuotes(); track quote.id) {
           <li data-testid="quote">
-            <blockquote>{{ quote.text }}</blockquote>
-            <span class="author">— {{ quote.author }}</span>
+            <button
+              type="button"
+              class="quote-button"
+              [class.selected]="quote.id === selectedId()"
+              [attr.aria-pressed]="quote.id === selectedId()"
+              (click)="selectQuote(quote.id)"
+            >
+              <blockquote>{{ quote.text }}</blockquote>
+              <span class="author">— {{ quote.author }}</span>
+            </button>
           </li>
         } @empty {
           <li class="state" data-testid="empty">
@@ -57,4 +67,52 @@
       Next
     </button>
   </nav>
+  </section>
+
+  <aside class="detail" aria-label="Quote details" data-testid="detail">
+    <h2>Details</h2>
+    @let d = detail();
+    @switch (d.status) {
+      @case ('idle') {
+        <p class="state" data-testid="detail-idle">{{ detailHint() }}</p>
+      }
+      @case ('loading') {
+        <p class="state" data-testid="detail-loading">Loading quote {{ d.id }}…</p>
+      }
+      @case ('not-found') {
+        <p class="state" data-testid="detail-not-found" role="alert">
+          Quote {{ d.id }} was not found. It may have been deleted.
+        </p>
+      }
+      @case ('error') {
+        <div class="state error" data-testid="detail-error" role="alert">
+          <p>{{ d.message }}</p>
+          <button type="button" (click)="retryDetail()">Retry</button>
+        </div>
+      }
+      @case ('success') {
+        <dl data-testid="detail-quote">
+          <dt>Text</dt>
+          <dd data-testid="detail-text">{{ d.quote.text }}</dd>
+          <dt>Author</dt>
+          <dd data-testid="detail-author">{{ d.quote.author }}</dd>
+          <dt>Id</dt>
+          <dd data-testid="detail-id">{{ d.quote.id }}</dd>
+          <dt>Owner id</dt>
+          <dd data-testid="detail-owner">{{ d.quote.ownerId }}</dd>
+          <dt>Created (UTC)</dt>
+          <dd data-testid="detail-created">
+            @if (d.quote.createdAt) {
+              {{ d.quote.createdAt | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
+            } @else {
+              Unknown
+            }
+          </dd>
+          <dt>Deleted</dt>
+          <dd data-testid="detail-deleted">{{ d.quote.isDeleted ? 'Yes' : 'No' }}</dd>
+        </dl>
+      }
+    }
+  </aside>
+  </div>
 </main>
