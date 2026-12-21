@@ -5,8 +5,10 @@ import {
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { Observable, Subject, of } from 'rxjs';
 import { App, PAGE_SIZE } from './app';
 import { Quote } from './quote.model';
+import { QuoteService } from './quote.service';
 
 function quote(id: number, author: string, text: string): Quote {
   return { id, ownerId: '1', author, text, isDeleted: false, createdAt: '2026-01-01T00:00:00Z' };
@@ -235,6 +237,180 @@ describe('App', () => {
     expect(byTestId('page')?.textContent).toContain('Page 1');
   });
 
+  // ---------------- Detail: GET /api/quotes/{id} ----------------
+
+  function expectDetailRequest(id: number): TestRequest {
+    return httpMock.expectOne((r) => r.method === 'GET' && r.url === `/api/quotes/${id}`);
+  }
+
+  async function loadList(quotes: Quote[] = SAMPLE): Promise<void> {
+    expectPageRequest(1).flush(quotes);
+    await fixture.whenStable();
+  }
+
+  async function clickQuote(index: number): Promise<void> {
+    (allByTestId('quote')[index].querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+  }
+
+  it('starts with an idle detail panel and sends no detail request', async () => {
+    await loadList();
+    expect(app.detail()).toEqual({ status: 'idle' });
+    expect(byTestId('detail-idle')?.textContent).toContain('Select a quote');
+    httpMock.expectNone((r) => /\/api\/quotes\/\d+$/.test(r.url));
+  });
+
+  it('does not ask the user to select a quote when the API returns an empty list', async () => {
+    await loadList([]); // GET /api/quotes?page=1&size=10 -> []
+    expect(byTestId('empty')?.textContent).toContain('No quotes on this page.');
+
+    expect(byTestId('detail-idle')?.textContent).not.toContain('Select a quote');
+    expect(byTestId('detail-idle')?.textContent).toContain('There are no quotes to select');
+  });
+
+  it('does not ask the user to select a quote when the search matches nothing', async () => {
+    await loadList();
+    app.searchTerm.set('nothing matches this');
+    await fixture.whenStable();
+
+    expect(byTestId('detail-idle')?.textContent).not.toContain('Select a quote');
+    expect(byTestId('detail-idle')?.textContent).toContain('There are no quotes to select');
+  });
+
+  it('does not ask the user to select a quote while the list is loading or has failed', async () => {
+    expect(byTestId('detail-idle')?.textContent).not.toContain('Select a quote'); // list still loading
+    expectPageRequest(1).flush(
+      { title: 'An unexpected error occurred.', status: 500 },
+      { status: 500, statusText: 'Internal Server Error' },
+    );
+    await fixture.whenStable();
+    expect(byTestId('detail-idle')?.textContent).not.toContain('Select a quote'); // list failed
+  });
+
+  it('selecting a quote requests GET /api/quotes/{id} and shows all of its fields', async () => {
+    await loadList();
+    await clickQuote(1); // Seneca, id 2
+
+    const req = expectDetailRequest(2);
+    expect(req.request.urlWithParams).toBe('/api/quotes/2');
+    expect(byTestId('detail-loading')?.textContent).toContain('Loading quote 2');
+    expect(allByTestId('quote')[1].querySelector('button')?.getAttribute('aria-pressed')).toBe('true');
+
+    req.flush({
+      id: 2, ownerId: '7', author: 'Seneca', text: 'Luck is what happens when preparation meets opportunity.',
+      isDeleted: false, createdAt: '2026-12-18T08:36:49.1738419Z',
+    } satisfies Quote);
+    await fixture.whenStable();
+
+    expect(byTestId('detail-text')?.textContent).toContain('Luck is what happens');
+    expect(byTestId('detail-author')?.textContent).toContain('Seneca');
+    expect(byTestId('detail-id')?.textContent?.trim()).toBe('2');
+    expect(byTestId('detail-owner')?.textContent?.trim()).toBe('7');
+    expect(byTestId('detail-created')?.textContent?.trim()).toBe('2026-12-18 08:36:49');
+    expect(byTestId('detail-deleted')?.textContent?.trim()).toBe('No');
+  });
+
+  it('shows "Unknown" when createdAt is null', async () => {
+    await loadList();
+    await clickQuote(0);
+    expectDetailRequest(1).flush({ ...SAMPLE[0], createdAt: null } satisfies Quote);
+    await fixture.whenStable();
+
+    expect(byTestId('detail-created')?.textContent?.trim()).toBe('Unknown');
+  });
+
+  it('shows a not-found state for 404 (QuotesApi sends no body) and leaves the list alone', async () => {
+    await loadList();
+    await clickQuote(0);
+    expectDetailRequest(1).flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    expect(app.detail()).toEqual({ status: 'not-found', id: 1 });
+    expect(byTestId('detail-not-found')?.textContent).toContain('Quote 1 was not found');
+    expect(app.status()).toBe('success');
+    expect(allByTestId('quote').length).toBe(3);
+    expect(byTestId('error')).toBeNull();
+  });
+
+  it('shows a detail error for 500 and retries the same id', async () => {
+    await loadList();
+    await clickQuote(2);
+    expectDetailRequest(3).flush(
+      { title: 'An unexpected error occurred.', status: 500 },
+      { status: 500, statusText: 'Internal Server Error' },
+    );
+    await fixture.whenStable();
+
+    expect(byTestId('detail-error')?.textContent).toContain('returned 500 Internal Server Error');
+    expect(app.status()).toBe('success'); // list unaffected
+
+    (byTestId('detail-error')!.querySelector('button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(byTestId('detail-loading')).not.toBeNull();
+    expectDetailRequest(3).flush(SAMPLE[2]);
+    await fixture.whenStable();
+    expect(byTestId('detail-author')?.textContent).toContain('Epictetus');
+  });
+
+  it('keeps the list rendered while the detail is loading', async () => {
+    await loadList();
+    await clickQuote(0);
+    const req = expectDetailRequest(1);
+
+    expect(app.detail().status).toBe('loading');
+    expect(app.status()).toBe('success');
+    expect(allByTestId('quote').length).toBe(3);
+    expect(byTestId('loading')).toBeNull();
+    req.flush(SAMPLE[0]);
+  });
+
+  it('keeps the detail rendered while the list loads, and through a list error', async () => {
+    const fullPage = Array.from({ length: PAGE_SIZE }, (_, i) => quote(i + 1, `Author ${i + 1}`, `Text ${i + 1}`));
+    await loadList(fullPage);
+    await clickQuote(0);
+    expectDetailRequest(1).flush(fullPage[0]);
+    await fixture.whenStable();
+
+    app.nextPage();
+    await fixture.whenStable();
+    const page2 = expectPageRequest(2);
+    expect(byTestId('loading')).not.toBeNull(); // list loading...
+    expect(byTestId('detail-author')?.textContent).toContain('Author 1'); // ...detail still shown
+
+    page2.flush({ title: 'An unexpected error occurred.', status: 500 }, { status: 500, statusText: 'Internal Server Error' });
+    await fixture.whenStable();
+    expect(byTestId('error')).not.toBeNull(); // list error...
+    expect(app.detail().status).toBe('success'); // ...detail untouched
+    expect(byTestId('detail-author')?.textContent).toContain('Author 1');
+  });
+
+  it('keeps the selected detail when searching hides its row', async () => {
+    await loadList();
+    await clickQuote(1);
+    expectDetailRequest(2).flush(SAMPLE[1]);
+    await fixture.whenStable();
+
+    app.searchTerm.set('epictetus');
+    await fixture.whenStable();
+    expect(allByTestId('quote').length).toBe(1);
+    expect(byTestId('detail-author')?.textContent).toContain('Seneca');
+  });
+
+  it('race (HTTP): selecting B while A is in flight cancels A and shows B', async () => {
+    await loadList();
+    await clickQuote(0); // A = id 1
+    const reqA = expectDetailRequest(1);
+    await clickQuote(1); // B = id 2
+    const reqB = expectDetailRequest(2);
+
+    expect(reqA.cancelled).toBe(true);
+    reqB.flush(SAMPLE[1]);
+    await fixture.whenStable();
+
+    expect(app.selectedId()).toBe(2);
+    expect(byTestId('detail-author')?.textContent).toContain('Seneca');
+  });
+
   it('logs filtered result changes from an effect', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     expectPageRequest(1).flush(SAMPLE);
@@ -245,5 +421,77 @@ describe('App', () => {
     await fixture.whenStable();
     expect(log).toHaveBeenLastCalledWith('[quotes] page 1: showing 1 of 3 (search: "seneca")');
     log.mockRestore();
+  });
+});
+
+// Controlled responses: each detail request is a Subject the test resolves by
+// hand, so responses can arrive in any order (HttpTestingController cannot
+// deliver a response for a request that was already cancelled).
+describe('App detail race with controlled responses', () => {
+  let fixture: ComponentFixture<App>;
+  let app: App;
+  let pending: Map<number, Subject<Quote>>;
+
+  const detailText = (testId: string) =>
+    (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`)?.textContent ?? '';
+
+  beforeEach(async () => {
+    pending = new Map<number, Subject<Quote>>();
+    const stub: Pick<QuoteService, 'getQuotes' | 'getQuoteById'> = {
+      getQuotes: (): Observable<Quote[]> => of(SAMPLE),
+      getQuoteById: (id: number): Observable<Quote> => {
+        const response = new Subject<Quote>();
+        pending.set(id, response);
+        return response;
+      },
+    };
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [{ provide: QuoteService, useValue: stub }],
+    });
+    fixture = TestBed.createComponent(App);
+    app = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  function respond(id: number): void {
+    const response = pending.get(id)!;
+    response.next(SAMPLE.find((q) => q.id === id)!);
+    response.complete();
+  }
+
+  it('B responds first, A responds afterwards: the UI keeps showing B', async () => {
+    app.selectQuote(1); // A
+    app.selectQuote(2); // B, before A answered
+    await fixture.whenStable();
+    expect(detailText('detail-loading')).toContain('Loading quote 2');
+
+    respond(2); // B first
+    await fixture.whenStable();
+    expect(detailText('detail-author')).toContain('Seneca');
+
+    respond(1); // A afterwards: must be ignored
+    await fixture.whenStable();
+    expect(app.detail()).toEqual({ status: 'success', quote: SAMPLE[1] });
+    expect(detailText('detail-author')).toContain('Seneca');
+    expect(detailText('detail-author')).not.toContain('Marcus Aurelius');
+  });
+
+  it('a late error for A cannot replace a successful B', async () => {
+    app.selectQuote(1);
+    app.selectQuote(2);
+    respond(2);
+    pending.get(1)!.error(new Error('late failure for A'));
+    await fixture.whenStable();
+
+    expect(app.detail().status).toBe('success');
+    expect(detailText('detail-author')).toContain('Seneca');
+  });
+
+  it('A responds while still the latest selection: A is shown (no over-cancelling)', async () => {
+    app.selectQuote(1);
+    respond(1);
+    await fixture.whenStable();
+    expect(detailText('detail-author')).toContain('Marcus Aurelius');
   });
 });

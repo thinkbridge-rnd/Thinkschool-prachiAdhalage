@@ -32,4 +32,20 @@ describe('QuoteService', () => {
 
     expect(received).toEqual(response);
   });
+
+  it('GETs /api/quotes/{id} for one quote', () => {
+    const response: Quote = {
+      id: 300002, ownerId: '1', author: 'Ada Achebe', text: 'Patience is the beginning of wisdom. #0',
+      isDeleted: false, createdAt: '2026-12-18T08:36:49.1738419Z',
+    };
+    let received: Quote | undefined;
+
+    service.getQuoteById(300002).subscribe((quote) => (received = quote));
+
+    const req = httpMock.expectOne('/api/quotes/300002');
+    expect(req.request.method).toBe('GET');
+    req.flush(response);
+
+    expect(received).toEqual(response);
+  });
 });
