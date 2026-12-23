@@ -1,0 +1,68 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Day 14: visible keyboard focus for every interactive element. :focus-visible
+   shows the ring for keyboard focus (Tab, or focus moved by script) without
+   adding it on mouse clicks. 3px #0b5fff is above 3:1 contrast on white. */
+:focus-visible {
+  outline: 3px solid #0b5fff;
+  outline-offset: 2px;
+}
+
+/* Shared by the sign-in and create-quote forms. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field textarea {
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #6e7781;
+  border-radius: 4px;
+}
+
+/* Invalid state is not shown by color alone: the error text is always present too. */
+.field [aria-invalid='true'] {
+  border: 2px solid #b42318;
+}
+
+.hint,
+.form-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #59636e;
+}
+
+.field-error,
+.form-error {
+  margin: 0;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.form-error {
+  margin-top: 1rem;
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sign-in {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.sign-in h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
