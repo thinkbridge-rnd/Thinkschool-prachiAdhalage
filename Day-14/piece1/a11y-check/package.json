@@ -1,0 +1,13 @@
+{
+  "name": "day14-a11y-check",
+  "private": true,
+  "description": "Real-browser keyboard, ARIA and axe checks for the Day-14 Create Quote form. Separate from quotes-ui so the app gets no new dependencies.",
+  "type": "module",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "axe-core": "^4.10.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}

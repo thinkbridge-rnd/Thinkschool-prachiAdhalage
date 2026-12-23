@@ -1,0 +1,83 @@
+<form
+  class="quote-form"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  [attr.aria-busy]="submitting() ? 'true' : null"
+  data-testid="create-form"
+>
+  <p class="form-note">Both fields are required.</p>
+
+  <div class="field">
+    <label for="quote-author">Author</label>
+    <input
+      #authorInput
+      id="quote-author"
+      type="text"
+      formControlName="author"
+      autocomplete="off"
+      aria-required="true"
+      [attr.aria-invalid]="errorMessage('author') ? 'true' : 'false'"
+      [attr.aria-describedby]="describedBy('author')"
+    />
+    <p id="quote-author-hint" class="hint">
+      Up to {{ authorMaxLength }} characters, not counting spaces at the start or end.
+      <span class="count">{{ trimmedLength('author') }} of {{ authorMaxLength }} used.</span>
+    </p>
+    @if (errorMessage('author'); as message) {
+      <p id="quote-author-error" class="field-error" data-testid="author-error">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="quote-text">Quote text</label>
+    <textarea
+      #textInput
+      id="quote-text"
+      rows="4"
+      formControlName="text"
+      aria-required="true"
+      [attr.aria-invalid]="errorMessage('text') ? 'true' : 'false'"
+      [attr.aria-describedby]="describedBy('text')"
+    ></textarea>
+    <p id="quote-text-hint" class="hint">
+      Up to {{ textMaxLength }} characters, not counting spaces at the start or end.
+      <span class="count">{{ trimmedLength('text') }} of {{ textMaxLength }} used.</span>
+    </p>
+    @if (errorMessage('text'); as message) {
+      <p id="quote-text-error" class="field-error" data-testid="text-error">{{ message }}</p>
+    }
+  </div>
+
+  <!-- Stays focusable while saving (aria-disabled, not disabled), so focus is
+       not lost; submit() ignores presses until the request finishes. -->
+  <button
+    type="submit"
+    class="primary"
+    [attr.aria-disabled]="submitting() ? 'true' : null"
+    data-testid="create-submit"
+  >
+    {{ submitting() ? 'Saving…' : 'Add quote' }}
+  </button>
+
+  @let s = state();
+
+  <!-- Always in the DOM, so screen readers announce changes to its content. -->
+  <div class="form-status" role="status" data-testid="create-status">
+    @if (s.status === 'submitting') {
+      <p>Saving your quote…</p>
+    } @else if (s.status === 'success') {
+      <p class="success" data-testid="create-success">
+        Quote saved: “{{ s.quote.text }}” by {{ s.quote.author }} (id {{ s.quote.id }}).
+      </p>
+    }
+  </div>
+
+  @if (s.status === 'error') {
+    <div class="form-error" role="alert" data-testid="create-error">
+      <p>{{ s.message }}</p>
+      @if (s.canRetry) {
+        <button type="button" (click)="submit()" data-testid="create-retry">Try again</button>
+      }
+    </div>
+  }
+</form>

@@ -1,0 +1,114 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { requiredTrimmed } from '../create-quote/quote-validators';
+import { AuthService } from './auth.service';
+
+type SignInField = 'email' | 'password';
+const FIELD_ORDER: readonly SignInField[] = ['email', 'password'];
+
+// POST /api/auth/login only checks that email and password are not blank
+// (string.IsNullOrWhiteSpace -> 400), so these are the only client rules.
+const REQUIRED_MESSAGES: Record<SignInField, string> = {
+  email: 'Email is required.',
+  password: 'Password is required.',
+};
+
+// Signs in against QuotesApi so POST /api/quotes can send a Bearer token.
+// Shows the signed-in email and a Sign out button once signed in.
+@Component({
+  selector: 'app-sign-in',
+  imports: [ReactiveFormsModule],
+  templateUrl: './sign-in.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SignIn {
+  readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+
+  readonly form = new FormGroup({
+    email: new FormControl('', { nonNullable: true, validators: [requiredTrimmed] }),
+    password: new FormControl('', { nonNullable: true, validators: [requiredTrimmed] }),
+  });
+
+  readonly signingIn = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+
+  private readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
+  private readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
+  private readonly signedInStatus = viewChild<ElementRef<HTMLElement>>('signedInStatus');
+
+  fieldError(field: SignInField): string | null {
+    const control = this.form.controls[field];
+    return control.invalid && control.touched ? REQUIRED_MESSAGES[field] : null;
+  }
+
+  describedBy(field: SignInField): string | null {
+    return this.fieldError(field) === null ? null : `signin-${field}-error`;
+  }
+
+  submit(): void {
+    if (this.signingIn()) {
+      return;
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      const first = FIELD_ORDER.find((field) => this.form.controls[field].invalid);
+      this.focusAfterRender(first === 'email' ? this.emailInput : this.passwordInput);
+      return;
+    }
+
+    const { email, password } = this.form.getRawValue();
+    this.signingIn.set(true);
+    this.errorMessage.set(null);
+    this.auth
+      .signIn(email, password)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.signingIn.set(false);
+          this.form.reset();
+          // The form is replaced by the signed-in view: move focus to its
+          // status text instead of letting it fall back to <body>.
+          this.focusAfterRender(this.signedInStatus);
+        },
+        error: (error: unknown) => {
+          this.signingIn.set(false);
+          this.errorMessage.set(describeSignInError(error));
+        },
+      });
+  }
+
+  signOut(): void {
+    this.auth.signOut();
+    this.focusAfterRender(this.emailInput);
+  }
+
+  private focusAfterRender(target: () => ElementRef<HTMLElement> | undefined): void {
+    afterNextRender({ write: () => target()?.nativeElement.focus() }, { injector: this.injector });
+  }
+}
+
+function describeSignInError(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 401) {
+      return 'Email or password is incorrect.';
+    }
+    if (error.status === 0 || (error.status >= 500 && !error.error)) {
+      return 'Cannot reach the Quotes API. Check that it is running, then try again.';
+    }
+  }
+  return 'Sign-in failed. Please try again.';
+}
