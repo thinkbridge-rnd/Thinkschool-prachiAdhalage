@@ -1,0 +1,64 @@
+<div class="sign-in" data-testid="sign-in">
+  @if (auth.isSignedIn()) {
+    <p #signedInStatus class="signed-in" tabindex="-1" data-testid="signed-in">
+      Signed in as <strong>{{ auth.email() }}</strong>.
+    </p>
+    <button type="button" (click)="signOut()" data-testid="sign-out">Sign out</button>
+  } @else {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      aria-labelledby="signin-heading"
+      [attr.aria-busy]="signingIn() ? 'true' : null"
+      data-testid="sign-in-form"
+    >
+      <h3 id="signin-heading">Sign in to add quotes</h3>
+
+      <div class="field">
+        <label for="signin-email">Email</label>
+        <input
+          #emailInput
+          id="signin-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          aria-required="true"
+          [attr.aria-invalid]="fieldError('email') ? 'true' : 'false'"
+          [attr.aria-describedby]="describedBy('email')"
+        />
+        @if (fieldError('email'); as message) {
+          <p id="signin-email-error" class="field-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="signin-password">Password</label>
+        <input
+          #passwordInput
+          id="signin-password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          aria-required="true"
+          [attr.aria-invalid]="fieldError('password') ? 'true' : 'false'"
+          [attr.aria-describedby]="describedBy('password')"
+        />
+        @if (fieldError('password'); as message) {
+          <p id="signin-password-error" class="field-error">{{ message }}</p>
+        }
+      </div>
+
+      <button
+        type="submit"
+        [attr.aria-disabled]="signingIn() ? 'true' : null"
+        data-testid="sign-in-submit"
+      >
+        {{ signingIn() ? 'Signing in…' : 'Sign in' }}
+      </button>
+
+      @if (errorMessage(); as message) {
+        <p class="form-error" role="alert" data-testid="sign-in-error">{{ message }}</p>
+      }
+    </form>
+  }
+</div>
