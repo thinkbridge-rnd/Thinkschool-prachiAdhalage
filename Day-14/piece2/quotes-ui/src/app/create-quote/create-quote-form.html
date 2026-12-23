@@ -1,0 +1,90 @@
+<!-- [formRoot] sets novalidate, prevents the native submit and calls submit()
+     on quoteForm. Enter in Author, Enter/Space on the button all go through it. -->
+<form
+  class="quote-form"
+  [formRoot]="quoteForm"
+  [attr.aria-busy]="submitting() ? 'true' : null"
+  [attr.data-pristine]="pristine()"
+  data-testid="create-form"
+>
+  <p class="form-note">Both fields are required.</p>
+
+  <div class="field">
+    <label for="quote-author">Author</label>
+    <!-- [formField] binds value both ways and marks the field touched on blur
+         and dirty on input. It does not set aria-invalid: that stays manual. -->
+    <input
+      id="quote-author"
+      type="text"
+      [formField]="quoteForm.author"
+      autocomplete="off"
+      aria-required="true"
+      [attr.aria-invalid]="errorMessage('author') ? 'true' : 'false'"
+      [attr.aria-describedby]="describedBy('author')"
+    />
+    <p id="quote-author-hint" class="hint">
+      Up to {{ authorMaxLength }} characters, not counting spaces at the start or end.
+      <span class="count">{{ trimmedLength('author') }} of {{ authorMaxLength }} used.</span>
+    </p>
+    @if (errorMessage('author'); as message) {
+      <p id="quote-author-error" class="field-error" data-testid="author-error">{{ message }}</p>
+    }
+  </div>
+
+  <div class="field">
+    <label for="quote-text">Quote text</label>
+    <textarea
+      id="quote-text"
+      rows="4"
+      [formField]="quoteForm.text"
+      aria-required="true"
+      [attr.aria-invalid]="errorMessage('text') ? 'true' : 'false'"
+      [attr.aria-describedby]="describedBy('text')"
+    ></textarea>
+    <p id="quote-text-hint" class="hint">
+      Up to {{ textMaxLength }} characters, not counting spaces at the start or end.
+      <span class="count">{{ trimmedLength('text') }} of {{ textMaxLength }} used.</span>
+    </p>
+    @if (errorMessage('text'); as message) {
+      <p id="quote-text-error" class="field-error" data-testid="text-error">{{ message }}</p>
+    }
+  </div>
+
+  <!-- Stays focusable while saving (aria-disabled, not disabled), so focus is
+       not lost; submit() itself refuses a second submit while one is running. -->
+  <button
+    #submitButton
+    type="submit"
+    class="primary"
+    [attr.aria-disabled]="submitting() ? 'true' : null"
+    data-testid="create-submit"
+  >
+    {{ submitting() ? 'Saving…' : 'Add quote' }}
+  </button>
+
+  @let o = outcome();
+
+  <!-- Always in the DOM, so screen readers announce changes to its content. -->
+  <div class="form-status" role="status" data-testid="create-status">
+    @if (submitting()) {
+      <p>Saving your quote…</p>
+    } @else if (o.status === 'success') {
+      <p class="success" data-testid="create-success">
+        Quote saved: “{{ o.quote.text }}” by {{ o.quote.author }} (id {{ o.quote.id }}).
+      </p>
+    }
+  </div>
+
+  @if (o.status === 'error' && !submitting()) {
+    <div class="form-error" role="alert" data-testid="create-error">
+      <p>{{ o.message }}</p>
+      @if (o.needsSignIn) {
+        <!-- 401: moves focus to the sign-in form's Email field. -->
+        <button type="button" (click)="goToSignIn()" data-testid="create-sign-in">Sign in</button>
+      } @else if (o.canRetry) {
+        <!-- 500 / unreachable: focus moves to "Add quote" while it retries. -->
+        <button type="button" (click)="retry()" data-testid="create-retry">Try again</button>
+      }
+    </div>
+  }
+</form>
