@@ -1,0 +1,10 @@
+{
+  "/api": {
+    "target": "http://localhost:5130",
+    "secure": false,
+    "changeOrigin": true,
+    "comment": "forwards api request of frontend to the backend"
+  }
+}
+
+
