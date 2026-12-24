@@ -1,0 +1,27 @@
+<header class="app-header">
+  <a class="brand" routerLink="/quotes">Quotes</a>
+  @if (auth.isSignedIn()) {
+    <p class="session" data-testid="signed-in">
+      Signed in as <strong>{{ auth.email() }}</strong>
+    </p>
+    <button type="button" (click)="signOut()" data-testid="sign-out">Sign out</button>
+  }
+</header>
+
+<!-- A navigation failed before the page could run (usually the lazy detail
+     chunk did not download). Without this the click would do nothing. -->
+@if (navigationError.failedUrl()) {
+  <div class="nav-error" role="alert" data-testid="navigation-error">
+    <p>
+      This page could not be opened. Check your connection, then reload to get the
+      latest version of the app.
+    </p>
+    <button type="button" (click)="reloadFailedPage()" data-testid="navigation-error-reload">
+      Reload
+    </button>
+  </div>
+}
+
+<main class="page">
+  <router-outlet />
+</main>
