@@ -1,0 +1,50 @@
+<p class="back">
+  <a routerLink="/quotes" data-testid="back-to-quotes">← All quotes</a>
+</p>
+
+<h1 tabindex="-1" data-route-heading>Quote details</h1>
+
+@let s = state();
+<div class="detail" data-testid="detail">
+  @switch (s.status) {
+    @case ('invalid') {
+      <p class="state" data-testid="detail-invalid" role="alert">
+        "{{ s.raw }}" is not a valid quote id. Quote ids are positive whole numbers.
+      </p>
+    }
+    @case ('loading') {
+      <p class="state" data-testid="detail-loading">Loading quote {{ s.id }}…</p>
+    }
+    @case ('not-found') {
+      <p class="state" data-testid="detail-not-found" role="alert">
+        Quote {{ s.id }} was not found. It may have been deleted.
+      </p>
+    }
+    @case ('error') {
+      <div class="state error" data-testid="detail-error" role="alert">
+        <p>{{ s.message }}</p>
+        <button type="button" (click)="retry()" data-testid="detail-retry">Retry</button>
+      </div>
+    }
+    @case ('success') {
+      <blockquote class="quote-text" data-testid="detail-text">{{ s.quote.text }}</blockquote>
+      <p class="author" data-testid="detail-author">— {{ s.quote.author }}</p>
+      <dl data-testid="detail-quote">
+        <dt>Id</dt>
+        <dd data-testid="detail-id">{{ s.quote.id }}</dd>
+        <dt>Owner id</dt>
+        <dd data-testid="detail-owner">{{ s.quote.ownerId }}</dd>
+        <dt>Created (UTC)</dt>
+        <dd data-testid="detail-created">
+          @if (s.quote.createdAt) {
+            {{ s.quote.createdAt | date: 'yyyy-MM-dd HH:mm:ss' : 'UTC' }}
+          } @else {
+            Unknown
+          }
+        </dd>
+        <dt>Deleted</dt>
+        <dd data-testid="detail-deleted">{{ s.quote.isDeleted ? 'Yes' : 'No' }}</dd>
+      </dl>
+    }
+  }
+</div>
