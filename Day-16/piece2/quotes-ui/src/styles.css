@@ -1,0 +1,133 @@
+/* You can add global styles to this file, and also import other style files */
+
+/* Day 14: visible keyboard focus for every interactive element. :focus-visible
+   shows the ring for keyboard focus (Tab, or focus moved by script) without
+   adding it on mouse clicks. 3px #0b5fff is above 3:1 contrast on white. */
+:focus-visible {
+  outline: 3px solid #0b5fff;
+  outline-offset: 2px;
+}
+
+/* Shared by the sign-in and create-quote forms. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field textarea {
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #6e7781;
+  border-radius: 4px;
+}
+
+/* Invalid state is not shown by color alone: the error text is always present too. */
+.field [aria-invalid='true'] {
+  border: 2px solid #b42318;
+}
+
+.hint,
+.form-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #59636e;
+}
+
+.field-error,
+.form-error {
+  margin: 0;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.form-error {
+  margin-top: 1rem;
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sign-in {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d0d7de;
+}
+
+.sign-in .sign-in-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+/* ---- Day 16: Router view transitions (withViewTransitions in app.config.ts).
+   The header has its own view-transition-name (app.css), so it stays still;
+   only the page below it (view-transition-name: page) animates.
+   Default for every route change: a short cross-fade.
+   List -> detail ('to-detail') and detail -> list ('to-list') also slide a
+   little in the direction of travel, so the user sees where they went. */
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 200ms;
+  animation-timing-function: ease;
+}
+
+@keyframes page-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@keyframes page-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes page-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes page-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+html:active-view-transition-type(to-detail)::view-transition-old(page) {
+  animation-name: page-out-left;
+}
+
+html:active-view-transition-type(to-detail)::view-transition-new(page) {
+  animation-name: page-in-right;
+}
+
+html:active-view-transition-type(to-list)::view-transition-old(page) {
+  animation-name: page-out-right;
+}
+
+html:active-view-transition-type(to-list)::view-transition-new(page) {
+  animation-name: page-in-left;
+}
+
+/* Users who asked for less motion get the instant switch. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

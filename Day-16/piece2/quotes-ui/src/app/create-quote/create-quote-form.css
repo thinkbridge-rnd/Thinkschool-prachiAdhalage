@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.success {
+  color: #1a7f37;
+}
