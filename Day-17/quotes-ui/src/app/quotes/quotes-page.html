@@ -1,0 +1,70 @@
+<h1 tabindex="-1" data-route-heading>Quotes</h1>
+
+<section class="create" aria-labelledby="create-quote-heading">
+  <h2 id="create-quote-heading">Add a quote</h2>
+  <!-- Only after a 401 on save (session expired): sign in here, so the
+       typed quote is kept, instead of leaving for /login. -->
+  @if (!auth.isSignedIn()) {
+    <app-sign-in heading="Sign in again to add quotes" />
+  }
+  <app-create-quote-form (created)="onQuoteCreated()" />
+</section>
+
+<label class="search">
+  Search this page
+  <input
+    #search
+    type="search"
+    placeholder="Author or text"
+    [value]="store.searchTerm()"
+    (input)="store.setSearchTerm(search.value)"
+  />
+</label>
+
+<section class="list" aria-label="Quotes list">
+  @if (store.loading()) {
+    <p class="state" data-testid="loading">Loading quotes…</p>
+  } @else if (store.status() === 'error') {
+    <div class="state error" data-testid="error" role="alert">
+      <p>{{ store.error() }}</p>
+      <button type="button" (click)="retry()">Retry</button>
+    </div>
+  } @else {
+    @if (store.searchTerm().trim()) {
+      <p class="summary" data-testid="summary">
+        {{ store.filteredQuotes().length }} of {{ store.quotes().length }} quotes on this page match
+        "{{ store.searchTerm().trim() }}"
+      </p>
+    }
+    <ul class="quotes">
+      @for (quote of store.filteredQuotes(); track quote.id) {
+        <li data-testid="quote">
+          <!-- A link, not a button: it changes the URL, works with
+               open-in-new-tab, and Back returns to this page. -->
+          <a class="quote-link" [routerLink]="['/quotes', quote.id]" data-testid="quote-link">
+            <blockquote>{{ quote.text }}</blockquote>
+            <span class="author">— {{ quote.author }}</span>
+          </a>
+        </li>
+      } @empty {
+        <li class="state" data-testid="empty">
+          @if (store.empty()) {
+            No quotes on this page.
+          } @else {
+            No quotes on this page match "{{ store.searchTerm().trim() }}".
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <nav class="pager" aria-label="Pages">
+    <button type="button" (click)="previousPage()" [disabled]="!store.hasPreviousPage() || store.loading()">
+      Previous
+    </button>
+    <span data-testid="page">Page {{ store.page() }}</span>
+    <button type="button" (click)="nextPage()" [disabled]="!store.hasNextPage()">
+      Next
+    </button>
+  </nav>
+</section>
