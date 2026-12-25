@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.back {
+  margin: 0 0 1rem;
+}
+
+.detail {
+  padding: 1rem;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+
+.quote-text {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.author {
+  margin: 0 0 1rem;
+  color: #59636e;
+}
+
+dt {
+  font-size: 0.75rem;
+  color: #59636e;
+}
+
+dd {
+  margin: 0 0 0.75rem;
+}
+
+.state {
+  color: #59636e;
+}
+
+.error {
+  color: #b42318;
+}
