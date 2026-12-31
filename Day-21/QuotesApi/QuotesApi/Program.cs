@@ -25,6 +25,7 @@ using QuotesApi.Authors;
 using QuotesApi.Configuration;
 using QuotesApi.Notifications;
 using QuotesApi.Messaging;
+using QuotesApi.Caching;
 using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 var applicationInsightsConnectionString =
@@ -174,6 +175,10 @@ builder.Services.AddQuoteEmail(builder.Configuration);
 // topic "quote-events"; the "email-notifications" and "audit-log"
 // subscriptions are read by competing-consumer workers. See Messaging/.
 builder.Services.AddQuoteMessaging(builder.Configuration, builder.Environment);
+
+// Day 21: HybridCache (in-memory L1 + Redis L2 from ConnectionStrings:Redis)
+// for GET /api/quotes. See Caching/QuoteCache.cs.
+builder.Services.AddQuoteCache(builder.Configuration);
 
 builder.Services
     .AddAuthentication(options =>
@@ -404,6 +409,10 @@ if (app.Configuration.GetValue<bool>("Seed:Enabled"))
         seedFile, seeded.Added, seeded.Skipped);
 }
 
+// Day 21: runs after migrations and the seeder, so lists cached in Redis by an
+// earlier run (before those database changes) are never served.
+await app.InitializeQuoteCacheAsync();
+
 app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
 app.MapRecommendationEndpoints();
@@ -414,7 +423,11 @@ app.MapAuthEndpoints();
 
 // Day 19: demo endpoints (poison message, replay, dead-letter peek). Development only.
 if (app.Environment.IsDevelopment())
+{
     app.MapMessagingDevEndpoints();
+    // Day 21: GET /api/dev/quote-cache/stats and POST /api/dev/quote-cache/reset.
+    app.MapQuoteCacheDevEndpoints();
+}
 
 // Anonymous so probes (docker, curl, Kubernetes) need no token.
 app.MapHealthChecks("/health").AllowAnonymous();
