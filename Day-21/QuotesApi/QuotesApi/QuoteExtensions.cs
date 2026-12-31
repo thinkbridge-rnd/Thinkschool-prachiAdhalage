@@ -12,6 +12,8 @@ using QuotesApi.Diagnostics;
 using QuotesApi.Validation;
 using QuotesApi.Authors;
 using QuotesApi.Messaging;
+using QuotesApi.Caching;
+using Microsoft.Extensions.Caching.Hybrid;
 
 namespace QuotesApi;
 
@@ -166,6 +168,8 @@ public static class QuoteExtensions
             int? page,
             int? size,
             IQuoteRepository repository,
+            HybridCache cache,
+            QuoteCacheStats stats,
             CancellationToken cancellationToken) =>
         {
             int currentPage = page ?? 1;
@@ -182,8 +186,22 @@ public static class QuoteExtensions
             if (errors.Count > 0)
                 return (IResult)Results.ValidationProblem(errors);
 
-            var quotes = await repository.GetPageAsync(
-                currentPage, pageSize, cancellationToken);
+            // Day 21: served from HybridCache (memory, then Redis). Only on a miss
+            // does the factory read the database; concurrent misses for the same
+            // key share that single read (stampede protection).
+            var cacheKey = QuoteCache.ListKey(currentPage, pageSize);
+            stats.RecordRequest();
+
+            var quotes = await cache.GetOrCreateAsync(
+                cacheKey,
+                async token =>
+                {
+                    stats.RecordDatabaseRead(cacheKey);
+                    var fromDatabase = await repository.GetPageAsync(currentPage, pageSize, token);
+                    return fromDatabase.Select(CachedQuote.From).ToList();
+                },
+                tags: [QuoteCache.ListTag],
+                cancellationToken: cancellationToken);
 
             return (IResult)Results.Ok(quotes);
         });
@@ -197,6 +215,7 @@ public static class QuoteExtensions
             HttpContext context,
             OutboxSignal outboxSignal,
             Microsoft.Extensions.Options.IOptions<QuotesApi.Configuration.OutboxOptions> outboxOptions,
+            HybridCache cache,
             CancellationToken cancellationToken) =>
         {
             var ownerId = context.User.FindFirst(
@@ -246,6 +265,10 @@ public static class QuoteExtensions
             if (queueEvent)
                 outboxSignal.Notify();
 
+            // Day 21: the cached pages are now out of date. Not cancellable: the
+            // quote is already saved, so the cache must be cleared regardless.
+            await cache.RemoveByTagAsync(QuoteCache.ListTag, CancellationToken.None);
+
             return (IResult)Results.Created(
                 $"/api/quotes/{createdQuote.Id}", createdQuote);
 
@@ -272,6 +295,7 @@ public static class QuoteExtensions
             IQuoteRepository repository,
             IAuthorizationService authorizationService,
             HttpContext context,
+            HybridCache cache,
             CancellationToken cancellationToken) =>
         {
             // Custom span: load, ownership check and soft delete as one
@@ -311,6 +335,9 @@ public static class QuoteExtensions
                     activity?.SetTag(QuotesTelemetry.Tags.QuoteDeleteOutcome, "not_found");
                     return Results.NotFound();
                 }
+
+                // Day 21: the list shows IsDeleted, so cached pages are out of date.
+                await cache.RemoveByTagAsync(QuoteCache.ListTag, CancellationToken.None);
 
                 activity?.SetTag(QuotesTelemetry.Tags.QuoteDeleteOutcome, "deleted");
                 return Results.NoContent();

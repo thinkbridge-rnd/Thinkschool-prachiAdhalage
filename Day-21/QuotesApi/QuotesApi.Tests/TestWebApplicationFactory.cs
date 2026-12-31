@@ -93,6 +93,9 @@ public class TestWebApplicationFactory
         // in-process handlers (audit + email), so no Azure is needed.
         builder.UseSetting("Messaging:Transport", "InMemory");
         builder.UseSetting("Outbox:PollInterval", "00:00:01");
+        // Day 21: never the developer's Redis: each test host keeps only its own
+        // in-memory HybridCache, so tests cannot read each other's cached pages.
+        builder.UseSetting("ConnectionStrings:Redis", "");
 
         foreach (var (key, value) in _settings)
             builder.UseSetting(key, value);
