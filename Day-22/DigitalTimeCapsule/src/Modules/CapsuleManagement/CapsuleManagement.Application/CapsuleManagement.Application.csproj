@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\CapsuleManagement.Domain\CapsuleManagement.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

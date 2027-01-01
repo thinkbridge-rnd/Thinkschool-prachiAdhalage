@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DeliveryNotifications.Application\DeliveryNotifications.Application.csproj" />
+    <ProjectReference Include="..\DeliveryNotifications.Domain\DeliveryNotifications.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

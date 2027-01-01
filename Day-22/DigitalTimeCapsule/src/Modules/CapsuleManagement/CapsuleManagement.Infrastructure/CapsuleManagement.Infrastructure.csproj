@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CapsuleManagement.Application\CapsuleManagement.Application.csproj" />
+    <ProjectReference Include="..\CapsuleManagement.Domain\CapsuleManagement.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Events\BuildingBlocks.Events.csproj" />
+  </ItemGroup>
+
+</Project>
