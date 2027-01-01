@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using QuotesApi.Diagnostics;
+using QuotesApi.Resilience;
 
 namespace QuotesApi.Recommendations;
 
@@ -22,11 +23,14 @@ public static class RecommendationExtensions
         var baseUrl = configuration["Recommendations:BaseUrl"]
             ?? "https://dummyjson.com/";
 
+        // Day 22: the external quote service is wrapped in the Polly pipeline
+        // (bulkhead, total timeout, retry, circuit breaker, attempt timeout).
+        // The pipeline owns the timeouts, so HttpClient.Timeout is no longer
+        // set to 5 s: it would cancel the call in the middle of the retries.
+        services.AddHttpResilienceSettings(configuration);
         services.AddHttpClient<QuoteRecommendationClient>(client =>
-        {
-            client.BaseAddress = new Uri(baseUrl);
-            client.Timeout = TimeSpan.FromSeconds(5);
-        });
+                client.BaseAddress = new Uri(baseUrl))
+            .AddQuotesResilienceHandler("quote-service");
 
         return services;
     }

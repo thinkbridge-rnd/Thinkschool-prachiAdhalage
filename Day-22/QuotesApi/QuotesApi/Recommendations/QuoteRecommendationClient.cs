@@ -32,8 +32,12 @@ public sealed class QuoteRecommendationClient(
             return await httpClient.GetFromJsonAsync<ExternalQuote>(
                 RandomQuotePath, cancellationToken);
         }
+        // Day 22: ExecutionRejectedException covers Polly's own rejections:
+        // BrokenCircuitException (circuit open), TimeoutRejectedException and
+        // RateLimiterRejectedException (bulkhead full). They fall back to
+        // null too, instead of failing the whole recommendations request.
         catch (Exception ex) when (
-            ex is HttpRequestException or JsonException ||
+            ex is HttpRequestException or JsonException or Polly.ExecutionRejectedException ||
             (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             logger.LogWarning(

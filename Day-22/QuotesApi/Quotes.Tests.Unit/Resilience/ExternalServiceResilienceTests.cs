@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Polly;
 using Polly.CircuitBreaker;
+using Polly.RateLimiting;
 using Polly.Timeout;
 using QuotesApi.Resilience;
 using Xunit.Abstractions;
@@ -83,6 +84,12 @@ public sealed class ExternalServiceResilienceTests(ITestOutputHelper output)
         breaker.SamplingDuration.Should().Be(TimeSpan.FromSeconds(30));
 
         settings.AttemptTimeout.Should().Be(TimeSpan.FromSeconds(10));
+
+        // Day 22
+        settings.TotalTimeout.Should().Be(TimeSpan.FromSeconds(30));
+        var bulkhead = ExternalServiceResilience.CreateBulkheadOptions(settings, NullLogger.Instance);
+        bulkhead.DefaultRateLimiterOptions.PermitLimit.Should().Be(10);
+        bulkhead.DefaultRateLimiterOptions.QueueLimit.Should().Be(5);
     }
 
     [Fact]
@@ -152,6 +159,81 @@ public sealed class ExternalServiceResilienceTests(ITestOutputHelper output)
         await sut.Invoking(s => s.Client.GetJsonAsync<Payload>(Url))
             .Should().ThrowAsync<BrokenCircuitException>();
         handler.Calls.Should().Be(2);
+    }
+
+    // Day 22: sustained failure opens the circuit; after the break duration a
+    // single trial call (half-open) succeeds and the circuit closes again.
+    [Fact]
+    public async Task CircuitBreaker_OpensUnderSustainedFailure_ThenHalfOpens_AndRecovers()
+    {
+        var dependencyHealthy = false;
+        var handler = ScriptedHandler.Async(_ => Task.FromResult(dependencyHealthy
+            ? Json("""{"text":"ok"}""")
+            : Respond(HttpStatusCode.InternalServerError)));
+        using var sut = Build(handler,
+            ("HttpResilience:CircuitBreakerMinimumThroughput", "2"),
+            ("HttpResilience:CircuitBreakerBreakDuration", "00:00:00.500"));
+
+        // 1. Sustained failure: the breaker opens.
+        await sut.Invoking(s => s.Client.GetJsonAsync<Payload>(Url))
+            .Should().ThrowAsync<BrokenCircuitException>();
+        var callsWhenOpened = handler.Calls;
+
+        // 2. Open: calls fail fast and never reach the dependency.
+        await sut.Invoking(s => s.Client.GetJsonAsync<Payload>(Url))
+            .Should().ThrowAsync<BrokenCircuitException>();
+        handler.Calls.Should().Be(callsWhenOpened);
+
+        // 3. The dependency recovers. After the break duration the next call is
+        //    the half-open trial; it succeeds, so the circuit closes.
+        dependencyHealthy = true;
+        await Task.Delay(TimeSpan.FromMilliseconds(700));
+        var result = await sut.Client.GetJsonAsync<Payload>(Url);
+
+        var breakerLogs = sut.Logs.Messages.Where(m => m.StartsWith("Circuit breaker")).ToList();
+        breakerLogs.ForEach(output.WriteLine);
+
+        result!.Text.Should().Be("ok");
+        handler.Calls.Should().Be(callsWhenOpened + 1, "exactly one trial request in half-open");
+        breakerLogs.Should().Equal(
+            "Circuit breaker for my-service OPENED for 500 ms",
+            "Circuit breaker for my-service half-open: sending trial request",
+            "Circuit breaker for my-service closed");
+    }
+
+    // ---- Day 22: Bulkhead --------------------------------------------------
+
+    [Fact]
+    public async Task Bulkhead_RejectsCallsBeyondConcurrencyAndQueue_WithoutCallingTheDependency()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = ScriptedHandler.Async(async _ =>
+        {
+            await release.Task;
+            return Json("""{"text":"ok"}""");
+        });
+        using var sut = Build(handler,
+            ("HttpResilience:BulkheadMaxConcurrency", "2"),
+            ("HttpResilience:BulkheadQueueLimit", "1"));
+
+        // 2 calls run (blocked in the dependency), 1 waits in the queue.
+        var accepted = Enumerable.Range(0, 3)
+            .Select(_ => sut.Client.GetJsonAsync<Payload>(Url))
+            .ToList();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (handler.Calls < 2 && DateTime.UtcNow < deadline)
+            await Task.Delay(10);
+
+        // The 4th call finds no free slot and no queue space: rejected at once.
+        await sut.Invoking(s => s.Client.GetJsonAsync<Payload>(Url))
+            .Should().ThrowAsync<RateLimiterRejectedException>();
+        sut.Logs.Messages.Should().Contain(m => m.Contains("Bulkhead for my-service rejected a call"));
+
+        release.SetResult();
+        var results = await Task.WhenAll(accepted);
+
+        results.Should().OnlyContain(r => r!.Text == "ok");
+        handler.Calls.Should().Be(3, "the queued call ran once a slot was free; the rejected one never did");
     }
 
     // ---- 4. Timeout ------------------------------------------------------

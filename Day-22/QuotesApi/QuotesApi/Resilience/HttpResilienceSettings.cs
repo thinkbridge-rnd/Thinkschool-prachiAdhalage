@@ -41,4 +41,17 @@ public sealed class HttpResilienceSettings
     // ---- Timeout --------------------------------------------------------
     /// <summary>Maximum time a single attempt may take before it is cancelled.</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// Day 22: maximum time for the whole call, retries and backoff included,
+    /// so a caller never waits for all attempts plus all delays.
+    /// </summary>
+    public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    // ---- Bulkhead (Day 22) ------------------------------------------------
+    /// <summary>Calls allowed to run against the dependency at the same time.</summary>
+    public int BulkheadMaxConcurrency { get; set; } = 10;
+
+    /// <summary>Extra calls that may wait for a free slot; beyond that they are rejected at once.</summary>
+    public int BulkheadQueueLimit { get; set; } = 5;
 }
