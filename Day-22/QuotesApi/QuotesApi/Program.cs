@@ -427,6 +427,8 @@ if (app.Environment.IsDevelopment())
     app.MapMessagingDevEndpoints();
     // Day 21: GET /api/dev/quote-cache/stats and POST /api/dev/quote-cache/reset.
     app.MapQuoteCacheDevEndpoints();
+    // Day 22: switchable fake external quote service (circuit breaker demo).
+    app.MapFakeQuoteServiceEndpoints();
 }
 
 // Anonymous so probes (docker, curl, Kubernetes) need no token.
